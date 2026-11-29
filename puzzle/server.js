@@ -17,6 +17,7 @@
 //                                  or onto a matching neighbour anywhere on the table
 //   {t:"drop", x, y, box:true}     ...or drop it back in the box (onto the belt)
 //   {t:"shuffle"}                  tip the loose pieces back into the box
+//   {t:"thought", text}            a quick thought: a bubble over your cursor
 //
 // Protocol, server -> client:
 //   {t:"init", ...}                whole world: puzzle, pieces, peers, shelf
@@ -28,6 +29,8 @@
 //   {t:"placed", ps, by, count}    pieces went home - permanent
 //   {t:"solved", entry, nextIn}    last piece placed; celebration window
 //   {t:"deny", p}                  your grab lost the race; put it back
+//   {t:"thought", id, text}        someone's quick thought (never stored)
+//   {t:"build", v}                 the page's files changed: reload if v is new
 //
 // Production: nginx serves the static hub and proxies /puzzle/api/* here
 // (with the WebSocket Upgrade headers). A leading "/puzzle" is stripped below
@@ -687,9 +690,26 @@ function contributorList() {
     .sort((a, b) => b.count - a.count);
 }
 
+/* ---------- Build stamp: open tabs reload themselves after a deploy ----
+   A short hash of the page's own files. Every init carries it, and when the
+   files change on disk (a deploy pulled new ones) it's broadcast, so a tab
+   still running the old code sees a different stamp and reloads. */
+const BUILD_FILES = ["index.html", "app.js", "styles.css"].map((f) => path.join(__dirname, f));
+function buildStamp() {
+  const h = crypto.createHash("sha1");
+  for (const f of BUILD_FILES) { try { h.update(fs.readFileSync(f)); } catch { /* missing */ } }
+  return h.digest("hex").slice(0, 12);
+}
+let build = buildStamp();
+setInterval(() => {
+  const now = buildStamp();
+  if (now !== build) { build = now; broadcast({ t: "build", v: build }); }
+}, 15000);
+
 function initPayload(peer) {
   return {
     t: "init",
+    build,
     you: { id: peer.id, name: peer.name, color: peer.color },
     stage: { w: STAGE_W, h: STAGE_H },
     board: table.board,
@@ -1120,6 +1140,16 @@ function handle(peer, raw) {
     case "shuffle": if (!soldOut) onShuffle(peer); break;
     case "rotate": if (!soldOut) onRotate(peer, m.p | 0); break;
     case "vote": if (!soldOut) onVote(peer, m.want === true); break;
+    case "thought": {
+      // A bubble over your cursor for a few seconds. Relayed, never kept.
+      const now = Date.now();
+      if (now - (peer.lastThought || 0) < 700) break;
+      const text = String(m.text || "").replace(/[\u0000-\u001f\u007f]/g, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+      if (!text) break;
+      peer.lastThought = now;
+      broadcast({ t: "thought", id: peer.id, text }, peer);
+      break;
+    }
     case "name":
       peer.name = cleanName(m.name);
       peer.color = cleanColor(m.color);

@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=33" />
+  <link rel="stylesheet" href="styles.css?v=35" />
 </head>
 <body>
   <header class="site-header">
@@ -104,8 +104,16 @@
     </div>
   </div>
 
+  <!-- A quick thought: type it, and it floats over your cursor for a few
+       seconds for everyone at the table. Pinned to the corner of the screen;
+       nothing is kept. -->
+  <form class="thought-box" id="thoughtForm" autocomplete="off">
+    <input class="thought-input" id="thoughtInput" maxlength="80" spellcheck="false"
+           placeholder="a quick thought&hellip;" aria-label="a quick thought, shown over your cursor" />
+  </form>
+
   <script src="../you.js?v=3"></script>
-  <script src="app.js?v=31"></script>
+  <script src="app.js?v=33"></script>
   <script src="../presence.js" data-slug="puzzle" defer></script>
 </body>
 </html>

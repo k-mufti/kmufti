@@ -391,6 +391,11 @@
     if (!board) return;
     const at = stageXY(e);
     const now = performance.now();
+    const onStage = at.x >= 0 && at.y >= 0 && at.x <= STAGE_W && at.y <= STAGE_H;
+    if (onStage && e.target && e.target.closest && e.target.closest("#stage")) {
+      myAt = at; myOnTable = true;
+      if (myBubbleG) myBubbleG.style.transform = `translate(${at.x}px, ${at.y}px)`;
+    }
 
     if (drag && drag.fly) {
       // mid-flight off the belt: just move where it's heading (flyStep)
@@ -436,7 +441,90 @@
 
   // Park your cursor off the table when you leave it, so your arrow doesn't
   // sit frozen mid-board for everyone else.
-  svg.addEventListener("pointerleave", () => send({ t: "cursor", x: -150, y: -150 }));
+  svg.addEventListener("pointerleave", () => {
+    myOnTable = false;
+    if (!myThinking) send({ t: "cursor", x: -150, y: -150 });
+  });
+
+  /* =========================================================================
+     Quick thoughts — type a line and it floats over your cursor for a few
+     seconds, for everyone. Relayed by the server, never kept.
+     ========================================================================= */
+  const thoughtForm = document.getElementById("thoughtForm");
+  const thoughtInput = document.getElementById("thoughtInput");
+  let myAt = null, myOnTable = false, myThinking = 0, myBubbleG = null;
+
+  const thoughtMs = (text) => Math.min(6500, 2600 + text.length * 60);
+
+  // A bubble just above-right of a cursor's tip, inside that cursor's <g> so
+  // it rides along as the cursor moves.
+  function showBubble(host, text, color) {
+    const old = host.querySelector(".thought");
+    if (old) old.remove();
+    const g = el("g", { class: "thought" });
+    const pop = el("g", { class: "thought-pop" });
+    const box = el("rect", { class: "thought-bg", rx: 20, height: 54 });
+    const tail = el("path", { class: "thought-bg", d: "M16 -14 L4 -2 L30 -14 Z" });
+    const t = el("text", { class: "thought-text", x: 21 });
+    t.textContent = text;
+    pop.appendChild(tail); pop.appendChild(box); pop.appendChild(t);
+    g.appendChild(pop);
+    host.appendChild(g);
+    const w = Math.max(44, (t.getComputedTextLength ? t.getComputedTextLength() : text.length * 13) + 42);
+    box.setAttribute("x", 0); box.setAttribute("y", -66); box.setAttribute("width", w);
+    t.setAttribute("y", -38);
+    box.style.stroke = tail.style.stroke = color;
+    clearTimeout(host._thoughtTimer);
+    host._thoughtTimer = setTimeout(() => {
+      g.classList.add("fading");
+      setTimeout(() => g.remove(), 260);
+    }, thoughtMs(text));
+  }
+
+  function myBubbleHost() {
+    if (!myBubbleG) myBubbleG = el("g", { class: "cursor me" });
+    if (!myBubbleG.isConnected) cursorLayer.appendChild(myBubbleG);
+    const at = myAt || { x: STAGE_W / 2, y: STAGE_H / 2 };
+    myBubbleG.style.transform = `translate(${at.x}px, ${at.y}px)`;
+    return myBubbleG;
+  }
+
+  thoughtForm.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const text = thoughtInput.value.replace(/\s+/g, " ").trim().slice(0, 80);
+    thoughtInput.value = "";
+    thoughtInput.blur();
+    if (!text) return;
+    // Typed it down here with the mouse off the table? Your arrow pops back to
+    // where it last was for the length of the bubble, so there's something to
+    // hang it on.
+    const at = myAt || { x: STAGE_W / 2, y: STAGE_H / 2 };
+    if (!myOnTable) send({ t: "cursor", x: Math.round(at.x), y: Math.round(at.y) });
+    send({ t: "thought", text });
+    showBubble(myBubbleHost(), text, myColor);
+    const mine = ++myThinking;
+    setTimeout(() => {
+      if (myThinking !== mine) return;
+      myThinking = 0;
+      if (!myOnTable) send({ t: "cursor", x: -150, y: -150 });
+    }, thoughtMs(text) + 300);
+  });
+  thoughtInput.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { thoughtInput.value = ""; thoughtInput.blur(); }
+    e.stopPropagation();
+  });
+  // Enter (or /) anywhere opens the box, so you can think without letting go
+  // of the table.
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" && e.key !== "/") return;
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const a = document.activeElement;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
+    if (a && a.tagName === "BUTTON" && e.key === "Enter") return;
+    if (!boxView.hidden) return;
+    e.preventDefault();
+    thoughtInput.focus({ preventScroll: true });
+  });
 
   /* =========================================================================
      The conveyor belt
@@ -1268,9 +1356,26 @@
     setTimeout(connect, 400 * retry * retry);
   }
 
+  // The page's build, as the server saw it the first time we connected. A
+  // different one later means a deploy landed: reload to pick it up (once
+  // you've let go of whatever you're holding).
+  let myBuild = null;
+  function checkBuild(v) {
+    if (!v) return;
+    if (!myBuild) { myBuild = v; return; }
+    if (v === myBuild) return;
+    const go = () => {
+      if (drag || document.activeElement === thoughtInput || document.activeElement === youName) return setTimeout(go, 1000);
+      location.reload();
+    };
+    go();
+  }
+
   function handle(m) {
     switch (m.t) {
+      case "build": checkBuild(m.v); break;
       case "init": {
+        checkBuild(m.build);
         const isNewPuzzle = board && m.puzzle.id !== titleEl.dataset.id;
         tableStartedAt = m.startedAt || Date.now();
         tableSolvedAt = m.solvedAt || 0;
@@ -1311,6 +1416,11 @@
       }
 
       case "join": addPeer(m.peer); break;
+      case "thought": {
+        const p = peers.get(m.id);
+        if (p && typeof m.text === "string") showBubble(p.el, m.text.slice(0, 80), p.color);
+        break;
+      }
       case "left": dropPeer(m.id); holders.forEach((by, i) => { if (by === m.id) { holders.delete(i); paintHold(i, null); } }); break;
       case "renamed": {
         const p = peers.get(m.id);
