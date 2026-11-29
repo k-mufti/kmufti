@@ -513,17 +513,23 @@
     if (e.key === "Escape") { thoughtInput.value = ""; thoughtInput.blur(); }
     e.stopPropagation();
   });
-  // Enter (or /) anywhere opens the box, so you can think without letting go
-  // of the table.
+  // There's nothing else to type on the table, so the box is always
+  // listening: start typing anywhere and the letters land in it. Enter on its
+  // own just opens it.
   document.addEventListener("keydown", (e) => {
-    if (e.key !== "Enter" && e.key !== "/") return;
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const printable = e.key.length === 1;
+    if (!printable && e.key !== "Enter") return;
+    if (e.metaKey || e.ctrlKey || e.isComposing) return;
     const a = document.activeElement;
-    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.isContentEditable)) return;
-    if (a && a.tagName === "BUTTON" && e.key === "Enter") return;
+    if (a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA" || a.tagName === "SELECT" || a.isContentEditable)) return;
+    if (a && a.tagName === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
     if (!boxView.hidden) return;
     e.preventDefault();
     thoughtInput.focus({ preventScroll: true });
+    if (printable && thoughtInput.value.length < 80) {
+      thoughtInput.value += e.key;
+      thoughtInput.setSelectionRange(thoughtInput.value.length, thoughtInput.value.length);
+    }
   });
 
   /* =========================================================================
