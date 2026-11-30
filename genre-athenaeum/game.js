@@ -35,7 +35,29 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   function hud() { $('count').textContent = `${placed()} of ${B.N} shelved`; $('errors').textContent = errors === 1 ? '1 wrong turn' : `${errors} wrong turns`; }
   let saveT; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 2500); };
   addEventListener('pagehide', save);
-  let tipT; function say(text, ms = 3200) { $('say').textContent = text; $('say').classList.add('on'); clearTimeout(tipT); if (ms) tipT = setTimeout(() => $('say').classList.remove('on'), ms); }
+  // a passing remark; while one is up, the hints wait
+  let sayUntil = 0, shown = ''; function say(text, ms = 3600) { sayUntil = performance.now() + ms; show(text); }
+  function show(text) { if (text === shown) return; shown = text; if (text) $('say').textContent = text; $('say').classList.toggle('on', !!text); }
+  // ---------- hints: one at a time, each waits until you have actually done it, and they never come back unless asked ----------
+  const HK = 'genre-athenaeum-hints', STEPS = [
+    ['pick', () => !held && !drag, 'Click any book to read its title.'],
+    ['flip', () => held && !drag, 'Click the book again to read the back.'],
+    ['shelve', () => held && !drag, 'Now click the bookcase where you think it belongs.'],
+    ['drag', () => !held && !drag, 'You can also drag a book straight to a shelf. Try it.'],
+    ['throw', () => !held && !drag, 'Last one: let go while you swing it, and it flies.']];
+  let learned; const readHints = () => { try { learned = new Set(JSON.parse(localStorage.getItem(HK)) || []); } catch { learned = new Set(); } }; readHints();
+  const keepHints = () => { try { localStorage.setItem(HK, JSON.stringify([...learned])); } catch {} };
+  function did(id) { if (snap || learned.has(id)) return; learned.add(id); if (id === 'shelve') learned.add('pick').add('flip'); if (id === 'throw') learned.add('drag'); keepHints();
+    if (STEPS.every(([k]) => learned.has(k)) && !learned.has('done')) { learned.add('done'); keepHints(); say("That's everything. Take your time.", 4500); } }
+  function once(id, text) { if (snap || learned.has(id)) return; learned.add(id); keepHints(); say(text, 5200); }
+  function hints() {
+    if (performance.now() < sayUntil) return;
+    if (!live || snap || end || done || learned.has('done')) return show('');
+    const next = STEPS.find(([k]) => !learned.has(k)); if (!next) return show('');
+    if (next[1]()) return show(next[2]);
+    show(!held && !drag && (next[0] === 'flip' || next[0] === 'shelve') ? 'Click a book to pick it up again.' : held && !drag && STEPS.indexOf(next) > 2 ? 'Click a bookcase, or empty space to put the book down.' : drag ? 'Let go over a bookcase to try that shelf.' : '');
+  }
+  function replayHints() { learned = new Set(); keepHints(); sayUntil = 0; shown = ''; }
 
   // ---------- the book in your hand ----------
   const hand = new THREE.Group(); hand.visible = false; scene.add(hand);
@@ -71,7 +93,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     const from = { p: b.p.clone(), q: b.q.clone() };
     B.leave(b); b.anim = b.act = null; b.held = true; b.s = 1; held = b; B.hover = null; dress(b);
     hm.scale.set(.1, 1, .72); hand.visible = true; handPose.p.copy(from.p); handPose.q.copy(from.q); handPose.k = 0; flip = flipTo = 0;
-    $('card').classList.add('on'); page(); B.refresh();
+    $('card').classList.add('on'); page(); B.refresh(); did('pick');
   }
   function release() {                                   // the instance takes over exactly where the hand was
     const b = held; held = null; b.held = false; b.p.copy(hand.position); b.q.copy(hand.quaternion); b.s = hand.scale.x / b.h; hand.visible = false; $('card').classList.remove('on'); return b;
@@ -133,11 +155,11 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   function place(b, genre, slot) {
     b.thrown = 0;
     if (genre !== b.genre) return jam(b, genre, slot);
-    const misfit = slot.book; b.gold = b.tries === 0; b.locked = true; if (b.gold) st.best = Math.max(st.best, ++st.run); else st.run = 0;
+    did('shelve'); const misfit = slot.book; b.gold = b.tries === 0; b.locked = true; if (b.gold) st.best = Math.max(st.best, ++st.run); else st.run = 0;
     if (misfit) B.leave(misfit);
     B.put(b, slot); B.send(b, .5, .12, () => { knock(); chime(genre); const c = new THREE.Color(GENRES[genre].color).offsetHSL(0, .1, .22); puff(b.p, DUSTC, 16, .3); puff(b.p, c, 16, .35, false); });
     pulse = 1;
-    if (misfit) { if (held || drag) B.loose(misfit, { p: { x: misfit.p.x, y: misfit.p.y, z: OUT }, q: misfit.q, v: { x: 0, y: 1.5, z: 3.5 }, w: { x: 3, y: 1, z: 1 } }, .15); else take(misfit); }
+    if (misfit) { if (held || drag) B.loose(misfit, { p: { x: misfit.p.x, y: misfit.p.y, z: OUT }, q: misfit.q, v: { x: 0, y: 1.5, z: 3.5 }, w: { x: 3, y: 1, z: 1 } }, .15); else { take(misfit); once('misfit', 'That one was on the wrong shelf, so now it is in your hand.'); } }
     hud(); save();
     const n = books.filter(x => x.genre === genre && x.locked).length, all = placed();
     if (n === 20) { const nth = GENRES.filter((_, i) => books.filter(x => x.genre === i && x.locked).length === 20).length; setTimeout(() => celebrate(genre, nth), 480); }
@@ -165,7 +187,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   }
   // ---------- the ending: the game's name rises out of the fire and arrives with the last chord ----------
   const title = makeTitle(scene); let end = null;         // { T, arrive, gone }
-  function beginEnding(arrive) { end = { T: 0, t0: performance.now(), arrive, gone: 0, told: false }; $('end').classList.remove('on'); document.body.classList.add('ending'); $('say').classList.remove('on'); }
+  function beginEnding(arrive) { end = { T: 0, t0: performance.now(), arrive, gone: 0, told: false }; $('end').classList.remove('on'); document.body.classList.add('ending'); sayUntil = 0; show(''); }
   function closeEnding(now) { $('end').classList.remove('on'); document.body.classList.remove('ending'); if (now || !end) { end = null; title.group.visible = false; title.lamp.intensity = 0; } else end.gone ||= .0001; }
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   function tell() {
@@ -205,7 +227,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
         b.p.set(slot.x + Math.sin(T * 74) * .022 * (.4 + k), y + Math.sin(T * 61) * .01, face + .24 - shove * .08); b.q.setFromEuler(e.set(Math.sin(T * 57) * .03, 0, Math.sin(T * 66) * .075 * (.4 + k)));
         b.flash = k * .75; wrongGlow = { genre, k }; return;
       }
-      b.act = null; b.flash = .9; errors++; b.tries++; st.run = 0;
+      b.act = null; b.flash = .9; errors++; b.tries++; st.run = 0; once('wrong', 'Not that shelf. It is back on the floor, so try it somewhere else.');
       B.loose(b, { p: { x: slot.x, y, z: OUT + .1 }, q: b.q, v: { x: -slot.x * .28 + (Math.random() - .5) * 3, y: CASES[genre].level ? 2.2 : 1.6, z: 8 + Math.random() * 2.5 },
         w: { x: 6 + Math.random() * 8, y: (Math.random() - .5) * 12, z: (Math.random() - .5) * 14 } }, .07);
       boom(slot.x, y, OUT - .2, genre); boing(); shake = 1; hud(); saveSoon();
@@ -244,13 +266,13 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     let z0 = at ? clamp(at.z, CURTAIN, 2.1) : 0;
     if (b.held) { z0 = -1; dragPoint(z0); release(); B.loose(b, { p: aimAt.clone(), q: FLAT }, .28); at = aimAt; }
     else if (b.slot) { const p = b.p.clone(); B.loose(b, { p: { x: p.x, y: p.y, z: OUT + .1 }, q: b.q }, .16); at = { x: at.x, y: at.y, z: OUT + .1 + b.d / 2 }; page(); }
-    b.thrown = 0; phys.grab(b, at); drag = { b, z0: Math.max(z0, CURTAIN) };
+    did('drag'); b.thrown = 0; phys.grab(b, at); drag = { b, z0: Math.max(z0, CURTAIN) };
   }
   function endDrag() {
     const { b } = drag, v = phys.letGo(); look(); drag = null; const sp = v.length();
     if (over?.slot) {          // let go over a bookcase: that is the spot it tries, however fast the hand was moving
       B.leave(b); b.anim = null; place(b, over.case, over.slot); return; }
-    if (sp > 4) st.thrown++;
+    if (sp > 4) { st.thrown++; did('throw'); }
     b.thrown = 1.5;                                       // for a moment, hitting a bookcase counts as trying it
     const k = Math.min(1.15, 15 / Math.max(sp, .01)); b.body.velocity.set(v.x * k, v.y * k, v.z * k - Math.max(0, v.y) * .45 - (b.p.z < -3 ? sp * .3 : 0));
     const a = b.body.angularVelocity; a.set(a.x + v.z * .35, a.y + (Math.random() - .5) * sp * .3, a.z - v.x * .35); saveSoon();
@@ -267,14 +289,14 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   const up = e => {
     if (!press) return; const pr = press; press = null; if (drag) return endDrag(); if (e.type === 'pointercancel') return;
     aim(e); look();
-    if (over?.hand) { flipTo = flipTo ? 0 : 1; page(); }
+    if (over?.hand) { flipTo = flipTo ? 0 : 1; page(); did('flip'); }
     else if (held && over?.slot) place(release(), over.case, over.slot);
     else if (pr.b && !pr.b.held && !pr.b.anim) { if (held) putDown(); take(pr.b); save(); }
     else if (held && !over) putDown();
   };
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
   addEventListener('blur', () => { if (drag) { endDrag(); press = null; } });
-  addEventListener('keydown', e => { if (!live || !held || drag) return; if (e.key === 'Escape') putDown(); else if (e.key === 'f' || e.key === 'F' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); flipTo = flipTo ? 0 : 1; page(); } });
+  addEventListener('keydown', e => { if (!live || !held || drag) return; if (e.key === 'Escape') putDown(); else if (e.key === 'f' || e.key === 'F' || (e.key === ' ' && e.target.tagName !== 'BUTTON')) { e.preventDefault(); flipTo = flipTo ? 0 : 1; page(); did('flip'); } });
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (held && !drag) putDown(); });
   let lastThud = 0; phys.onImpact = (b, v) => { const n = performance.now(); if (n - lastThud < 45 || !live) return; lastThud = n; thump(Math.min(1, v / 9)); if (v > 4.5) puff(b.p, DUSTC, 6, .4); };
 
@@ -299,8 +321,8 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   const HP = new THREE.Vector3(), HQ = new THREE.Quaternion(), tq = new THREE.Quaternion(), eu = new THREE.Euler();
   return {
     B, books, slots, puffs, phys, celebrate, preview, get held() { return held; }, get progress() { return placed() / B.N; }, resumed: !!saved,
-    start() { live = true; $('hud').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } say(placed() || errors ? 'Right where you left it.' : 'Click a book to read it, or drag it anywhere.', 6000); },
-    closeEnding, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
+    start() { live = true; $('hud').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } if (placed() || errors) say('Right where you left it.', 2600); },
+    closeEnding, replayHints, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
     update(dt, t) {
       if (drag) phys.pull(dragPoint(drag.z0), dt);
       phys.step(dt);
@@ -309,7 +331,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
       for (const body of phys.bodies) { const p = body.position; if (body.sleepState !== 2 && body !== drag?.b.body && Math.hypot(p.x - FIRE.x, p.z - FIRE.z) < .82 && p.y < .95) {
         const a = Math.random() * Math.PI; body.velocity.set(Math.cos(a) * 3, 5.5 + Math.random() * 1.5, Math.abs(Math.sin(a)) * 2.6 + .6); body.angularVelocity.set(Math.random() * 10, Math.random() * 6, Math.random() * 10); body.book.thrown = 0; st.burned++; pulse = 1.6; knock(); puff(body.book.p, new THREE.Color(1, .5, .12), 22, .4, false); } }
       if (live && !done && !snap && !document.hidden) st.time += dt;
-      if (live) look(); runEnding(dt, t);
+      if (live) look(); runEnding(dt, t); hints();
       const moving = B.update(dt); runFx(dt); shake *= Math.exp(-dt * 7);
       if (wrongGlow) { const M = CASES[wrongGlow.genre].plaque.material[4]; M.emissive.setHex(0xff2a12); M.emissiveIntensity = 1.5; wrongGlow.k += dt; if (wrongGlow.k > 1.35) { M.emissive.setHex(0xffc070); M.emissiveIntensity = 0; wrongGlow = null; } }
       if (held) {

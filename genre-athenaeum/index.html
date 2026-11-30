@@ -9,24 +9,24 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=10" />
   <!-- bump every ?v= together with main.js when any of these change, so nobody gets a mix of old and new -->
   <script type="importmap">
   {"imports":{
     "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
     "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
     "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
-    "./books.js":"./books.js?v=28",
-    "./fire.js":"./fire.js?v=28",
-    "./game.js":"./game.js?v=28",
-    "./genres.js":"./genres.js?v=28",
-    "./library.js":"./library.js?v=28",
-    "./physics.js":"./physics.js?v=28",
-    "./post.js":"./post.js?v=28",
-    "./room.js":"./room.js?v=28",
-    "./sound.js":"./sound.js?v=28",
-    "./title3d.js":"./title3d.js?v=28",
-    "./util.js":"./util.js?v=28"
+    "./books.js":"./books.js?v=29",
+    "./fire.js":"./fire.js?v=29",
+    "./game.js":"./game.js?v=29",
+    "./genres.js":"./genres.js?v=29",
+    "./library.js":"./library.js?v=29",
+    "./physics.js":"./physics.js?v=29",
+    "./post.js":"./post.js?v=29",
+    "./room.js":"./room.js?v=29",
+    "./sound.js":"./sound.js?v=29",
+    "./title3d.js":"./title3d.js?v=29",
+    "./util.js":"./util.js?v=29"
   }}
   </script>
 </head>
@@ -36,7 +36,7 @@
   <header>
     <a class="brand" href="../">kmufti.com</a>
     <div id="hud" hidden><span id="count"></span><span id="errors"></span></div>
-    <div class="right"><button id="again">New library</button><button id="sound" aria-pressed="true">Sound on</button></div>
+    <div class="right"><button id="help">Hints</button><button id="again">New library</button><button id="sound" aria-pressed="true">Sound on</button></div>
   </header>
 
   <div id="tip" hidden></div>
@@ -56,7 +56,7 @@
     <button id="enter" disabled>Lighting the fire…</button>
   </div>
 
-  <script type="module" src="main.js?v=28"></script>
+  <script type="module" src="main.js?v=29"></script>
   <script src="../presence.js" data-slug="genre-athenaeum" defer></script>
 </body>
 </html>
