@@ -12,10 +12,26 @@ header > * { pointer-events: auto; }
 .brand:hover, #sound:hover { opacity: 1; }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 3px; }
 
-#peek { position: fixed; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 12px;
-  align-items: center; padding: 8px 18px; font-size: 17px; border-radius: 99px; background: rgba(22, 12, 6, .78); }
-#peek[hidden] { display: none; }
-#peek input { width: 240px; accent-color: var(--ember); }
+.right, #hud { display: flex; gap: 22px; }
+.right button { color: var(--cream); opacity: .75; font: inherit; font-size: 17px; background: none; border: 0; padding: 4px 2px; cursor: pointer; text-shadow: 0 1px 6px #000; }
+.right button:hover { opacity: 1; }
+#hud { order: 2; margin-left: auto; margin-right: 30px; font-size: 17px; text-shadow: 0 1px 6px #000; pointer-events: none; }
+#hud[hidden] { display: none; }
+.right { order: 3; }
+#tip { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, calc(-100% - 16px)); max-width: 320px; padding: 6px 14px 7px; text-align: center;
+  font-size: 21px; line-height: 1.15; color: #2a1608; background: #f0dcb0; border-left: 7px solid var(--g); border-radius: 3px; box-shadow: 0 3px 16px rgba(0, 0, 0, .55); }
+#tip.carry { transform: translate(-50%, calc(-100% - 64px)); }
+#tip[hidden] { display: none; }
+#say { position: fixed; z-index: 2; left: 50%; bottom: 26px; transform: translateX(-50%); pointer-events: none; font-size: 24px; font-style: italic; padding: 7px 22px;
+  background: rgba(22, 12, 6, .72); border-radius: 4px; opacity: 0; transition: opacity .6s; white-space: nowrap; }
+#say.on { opacity: 1; }
+#card { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+#end { position: fixed; z-index: 4; left: 50%; top: 13%; transform: translateX(-50%); text-align: center; padding: 22px 44px 26px; background: rgba(22, 12, 6, .84);
+  border-radius: 6px; opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 1.2s; }
+#end.on { opacity: 1; visibility: visible; }
+#end h2 { margin: 0; font: 400 46px "IM Fell English SC", serif; }
+#end p { font-size: 21px; font-style: italic; margin: 8px 0 20px; }
+#end button { font: inherit; font-size: 19px; margin: 0 6px; padding: 8px 20px; color: #2a1608; background: #e9c98d; border: 0; border-radius: 4px; cursor: pointer; }
 
 #door { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
   justify-content: center; text-align: center; padding: 24px; transition: opacity 1.4s ease, visibility 1.4s;
@@ -27,3 +43,4 @@ header > * { pointer-events: auto; }
   padding: 11px 30px; cursor: pointer; }
 #enter:hover { background: #f7dfae; }
 #enter:disabled { background: none; color: var(--cream); opacity: .7; cursor: default; }
+

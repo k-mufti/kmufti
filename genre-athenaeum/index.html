@@ -9,11 +9,12 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=1" />
+  <link rel="stylesheet" href="styles.css?v=5" />
   <script type="importmap">
   {"imports":{
     "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
-    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+    "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
   }}
   </script>
 </head>
@@ -22,15 +23,20 @@
 
   <header>
     <a class="brand" href="../">kmufti.com</a>
-    <button id="sound" aria-pressed="true">Sound on</button>
+    <div id="hud" hidden><span id="count"></span><span id="errors"></span></div>
+    <div class="right"><button id="again">New library</button><button id="sound" aria-pressed="true">Sound on</button></div>
   </header>
 
-  <!-- room preview only: goes away when the sorting is in -->
-  <label id="peek" hidden>
-    <span>Dusty</span>
-    <input id="progress" type="range" min="0" max="1" step="0.001" value="0" aria-label="Preview how the room looks as it is sorted" />
-    <span>Cozy</span>
-  </label>
+  <div id="tip" hidden></div>
+  <div id="say" role="status"></div>
+  <!-- the held book is 3D; this says the same thing to a screen reader -->
+  <div id="card" aria-live="polite"><span id="title"></span> <span id="author"></span> <span id="blurb"></span></div>
+
+  <div id="end">
+    <h2>Every book is home.</h2>
+    <p id="endline"></p>
+    <div><button id="stay">Sit by the fire</button><button id="anew">Start a new library</button></div>
+  </div>
 
   <div id="door">
     <h1>Genre Athenaeum</h1>
@@ -38,6 +44,7 @@
     <button id="enter" disabled>Lighting the fire…</button>
   </div>
 
-  <script type="module" src="main.js?v=1"></script>
+  <script type="module" src="main.js?v=21"></script>
+  <script src="../presence.js" data-slug="genre-athenaeum" defer></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { rng, lerp } from './util.js';
+import { rng, lerp, clamp, stone } from './util.js';
 
 const NOISE = `
 float hash(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
@@ -43,23 +43,33 @@ export function makeFire(scene, pos, builder, mats) {
     group.add(m); sheets.push(m);
   }
 
-  // embers drifting up toward the rafters
-  const N = 130, r = rng(5), seed = new Float32Array(N * 4), p0 = new Float32Array(N * 3);
-  for (let i = 0; i < N * 4; i++) seed[i] = r();
-  const eg = new THREE.BufferGeometry();
-  eg.setAttribute('position', new THREE.BufferAttribute(p0, 3));
-  eg.setAttribute('seed', new THREE.BufferAttribute(seed, 4));
-  const embers = new THREE.Points(eg, new THREE.ShaderMaterial({
-    uniforms: { ...uni, uPx: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `attribute vec4 seed; uniform float uT,uHeat,uPx; varying float vA;
-      void main(){ float life=fract(uT*(.06+.09*seed.x)+seed.y); float h=life*life*.4+life;
-        vec3 p=vec3((seed.z-.5)*.9,.35,(seed.w-.5)*.9);
-        p.y+=h*mix(2.2,5.4,uHeat); p.x+=sin(uT*1.1+seed.x*40.)*.4*life+(seed.w-.5)*2.2*life; p.z+=cos(uT*.9+seed.z*30.)*.3*life;
-        vA=(1.-life)*smoothstep(0.,.08,life)*step(seed.x,mix(.22,1.,uHeat));
-        vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=uPx*(26.+26.*seed.w)/-mv.z; }`,
-    fragmentShader: `varying float vA; uniform vec3 uTint; void main(){ float d=length(gl_PointCoord-.5);
-      gl_FragColor=vec4(vec3(2.2,.85,.2)*uTint*smoothstep(.5,.0,d)*vA,1.); }` }));
-  embers.frustumCulled = false; group.add(embers);
+  // sparks: tiny, hot, thrown up in bursts, streaking along their own path and dying red
+  const N = 240, r = rng(5), seed = new Float32Array(N * 4), kin = new Float32Array(N * 2);
+  for (let i = 0; i < N; i++) { seed.set([r(), r(), r(), r()], i * 4); kin.set([Math.floor(r() * 11) / 11 + r() * .035, r() ** 3], i * 2); }
+  const eg = new THREE.InstancedBufferGeometry(); eg.instanceCount = N;
+  eg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); eg.setIndex([0, 1, 2, 0, 2, 3]);
+  eg.setAttribute('seed', new THREE.InstancedBufferAttribute(seed, 4)); eg.setAttribute('kin', new THREE.InstancedBufferAttribute(kin, 2));
+  const embers = new THREE.Mesh(eg, new THREE.ShaderMaterial({
+    uniforms: { ...uni, uPx: { value: 1 }, uAspect: { value: 1.78 }, uPulse: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    vertexShader: `attribute vec4 seed; attribute vec2 kin; uniform float uT,uHeat,uPx,uAspect; varying float vL,vA; varying vec2 vQ;
+      vec3 at(float life){ float rise=1.-pow(1.-life,2.2); float a=seed.z*6.283; float H=mix(1.1,3.6,uHeat)*(.35+.9*seed.w);
+        vec3 p=vec3(cos(a)*.3,.45,sin(a)*.22); p.y+=rise*H;
+        float sw=life*(5.+7.*seed.x)+seed.y*30.;
+        p.x+=cos(a)*life*(.25+.6*seed.y)+sin(sw)*.16*life+sin(sw*2.7+1.)*.07*life;
+        p.z+=sin(a)*life*.35+cos(sw*1.3)*.12*life; p.y-=life*life*life*.25*seed.x; return p; }
+      void main(){ float period=1.7+kin.x*2.6; float cyc=uT/period+kin.x*7.; float life=fract(cyc); float run=floor(cyc);
+        float lucky=fract(sin(run*12.9+seed.x*78.2)*43758.5);
+        float L=min(1.,life*(1.3+seed.y)); vL=L; float on=step(lucky,mix(.16,.62,uHeat))*step(life*(1.3+seed.y),1.);
+        vA=on*smoothstep(0.,.03,life)*pow(1.-L,.7)*(.55+.45*step(.35,fract(sin(floor(uT*17.+seed.w*50.)*3.7+seed.x*91.)*917.)));
+        vec4 a=projectionMatrix*modelViewMatrix*vec4(at(L),1.), b=projectionMatrix*modelViewMatrix*vec4(at(max(0.,L-.022-.012*seed.x)),1.);
+        vec2 A=a.xy/a.w,B=b.xy/b.w; vec2 d=(A-B)*vec2(uAspect,1.); float len=length(d); d=len>1e-5?d/len:vec2(0.,1.);
+        vec2 nrm=vec2(-d.y,d.x); float w=uPx*(.6+1.9*kin.y)*(1.-.45*L);
+        vec2 c=mix(B,A,position.y*.5+.5); c+=(d*position.y*w+nrm*position.x*w)/vec2(uAspect,1.);
+        vQ=position.xy; gl_Position=vec4(c*a.w,a.z,a.w); }`,
+    fragmentShader: `varying float vL,vA; varying vec2 vQ; uniform vec3 uTint; void main(){ float side=max(0.,1.-abs(vQ.x)), tail=smoothstep(-1.,.75,vQ.y)*smoothstep(1.,.7,vQ.y);
+      float f=pow(side,1.6)*tail; vec3 c=mix(vec3(3.2,1.35,.28),vec3(2.4,.5,.04),smoothstep(0.,.3,vL)); c=mix(c,vec3(1.1,.09,.01),smoothstep(.35,.9,vL));
+      gl_FragColor=vec4(c*uTint*f*vA,1.); }` }));
+  embers.frustumCulled = false; embers.renderOrder = 9; group.add(embers);
 
   const light = new THREE.PointLight(0xff9a48, 100, 0, 1.55);
   light.position.set(0, 2.3, .25); light.castShadow = true;
@@ -68,25 +78,33 @@ export function makeFire(scene, pos, builder, mats) {
   light.shadow.autoUpdate = false; light.shadow.needsUpdate = true;
   group.add(light);
 
-  // stone ring + logs
+  // a hearth of flat slabs, a ring of fieldstones two courses high, and pebbles in the gaps
   const sr = rng(31);
-  for (let ring = 0; ring < 2; ring++) for (let i = 0; i < 13; i++) {
-    const a = (i + ring * .5) / 13 * Math.PI * 2, rad = 1.02 - ring * .04;
-    const g = new THREE.DodecahedronGeometry(.25, 1), q = g.attributes.position;
-    for (let j = 0; j < q.count; j++) {
-      const n = 1 + Math.sin(q.getX(j) * 19 + i) * .07 + Math.sin(q.getY(j) * 23 + i * 2) * .06;
-      q.setXYZ(j, q.getX(j) * n * 1.05, q.getY(j) * n * .66, q.getZ(j) * n * .9);
-    }
-    g.computeVertexNormals();
-    const tone = .62 + sr() * .5;
-    builder.add(g, mats.stone, pos.x + Math.cos(a) * rad, pos.y + .13 + ring * .23, pos.z + Math.sin(a) * rad,
-      { ry: -a + Math.PI / 2, rz: (sr() - .5) * .2, tint: new THREE.Color(.36, .32, .3).multiplyScalar(tone) });
-  }
-  builder.add(new THREE.CylinderGeometry(.95, .95, .06, 30), mats.ash, pos.x, pos.y + .05, pos.z);
+  const soot = v => {
+    const d = Math.hypot(v.x - pos.x, v.z - pos.z);
+    return clamp(lerp(.16, 1, clamp((d - .72) / .42))) * lerp(.4, 1, clamp(v.y / .2));   // scorched inside, shaded at the foot
+  };
+  const TONES = [[.25, .235, .225], [.215, .205, .205], [.29, .255, .225], [.235, .21, .185], [.2, .2, .21]];
+  const lay = (seed, a, rad, y, sx, sy, sz, det) => builder.add(stone(seed, sx, sy, sz, det), mats.stone,
+    pos.x + Math.cos(a) * rad, pos.y + y, pos.z + Math.sin(a) * rad,
+    { ry: -a + Math.PI / 2 + (sr() - .5) * .3, rz: (sr() - .5) * .22, rx: (sr() - .5) * .2, tint: new THREE.Color(...TONES[Math.floor(sr() * 5)]).multiplyScalar(1.3), vary: .3, shade: soot });
+  const course = (seed, rad, y, sizes, hgt) => {
+    const total = sizes.reduce((m, n) => m + n); let a = sr() * 6;
+    sizes.forEach((w, i) => {
+      const span = w / total * Math.PI * 2, len = span * rad * .5;
+      lay(seed + i, a + span / 2, rad + (sr() - .5) * .07, y + (sr() - .5) * .03, len * 1.12, hgt * (.88 + sr() * .3), .2 + sr() * .06);
+      a += span;
+    });
+  };
+  course(100, 1.1, .17, [1.1, .8, 1.2, .9, 1.05, .75, 1.2, 1, .8, 1.15, .95, 1.1, .85, 1.1, .9], .2);
+  course(200, 1.03, .43, [1, 1.2, .8, 1.1, .9, 1.2, .8, 1.1, 1.15, .85, 1, 1.15, .9], .15);
+  for (let i = 0; i < 34; i++) { const z = .045 + sr() * .06; lay(300 + i, sr() * 6.3, 1.34 + sr() * .2, z * .5, z * 1.3, z * .8, z, 3); }
+  for (let i = 0; i < 11; i++) lay(400 + i, i / 11 * 6.283 + .2, 1.2, .02, .36, .04, .3, 5);
+  builder.add(new THREE.CylinderGeometry(1, 1, .06, 30), mats.ash, pos.x, pos.y + .05, pos.z);
   for (let i = 0; i < 6; i++) {
     const a = i / 6 * Math.PI * 2 + .3;
-    builder.add(new THREE.CylinderGeometry(.09, .12, 1.15, 9), mats.bark, pos.x + Math.cos(a) * .3, pos.y + .5, pos.z + Math.sin(a) * .3,
-      { ry: -a, rz: .62 });
+    builder.add(stone(500 + i, .105, .58, .105, 7), mats.bark, pos.x + Math.cos(a) * .3, pos.y + .5, pos.z + Math.sin(a) * .3,
+      { ry: -a, rz: .62, shade: v => lerp(1, .35, clamp((v.y - .3) / .6)) });
   }
   const coals = new THREE.Mesh(new THREE.CircleGeometry(.78, 30).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     uniforms: uni, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
@@ -139,16 +157,16 @@ export function makeFlames(scene, list) {
 // Snow outside the glass, in two sizes.
 export function makeSnow(scene) {
   const N = 900, r = rng(11), pos = new Float32Array(N * 3), s = new Float32Array(N);
-  for (let i = 0; i < N; i++) { pos.set([(r() - .5) * 8, r() * 9, -6.8 - r() * 3.6], i * 3); s[i] = r(); }
+  for (let i = 0; i < N; i++) { pos.set([(r() - .5) * 8, r() * 9, -6.7 - r() * 4.6], i * 3); s[i] = r(); }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('s', new THREE.BufferAttribute(s, 1));
   const uni = { uT: { value: 0 }, uPx: { value: 1 } };
   const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: uni, transparent: true, depthWrite: false,
     vertexShader: `attribute float s; uniform float uT,uPx; varying float vA; void main(){ vec3 p=position;
-      p.y=mod(p.y-uT*(.32+.4*s),9.); p.x+=sin(uT*.5+s*60.)*.35+sin(uT*.17+p.y)*.2; vA=.45+.5*s;
-      vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=uPx*(50.+95.*s*s)/-mv.z; }`,
-    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(.86,.93,1.,smoothstep(.5,.12,d)*vA); }` }));
+      p.y=mod(p.y-uT*(.32+.4*s),9.); p.x+=sin(uT*.5+s*60.)*.35+sin(uT*.17+p.y)*.2; vA=.16+.42*s;
+      vec4 mv=modelViewMatrix*vec4(p,1.); gl_Position=projectionMatrix*mv; gl_PointSize=uPx*(38.+70.*s*s)/-mv.z; }`,
+    fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5); gl_FragColor=vec4(.62,.72,.82,smoothstep(.5,.0,d)*vA); }` }));
   m.frustumCulled = false; scene.add(m);
   return uni;
 }

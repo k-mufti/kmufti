@@ -11,6 +11,16 @@ const PROJECTS = [
     status: "live",
   },
   {
+    slug: "genre-athenaeum",
+    title: "Genre Athenaeum",
+    description: "A snowed-in library where nothing is where it belongs. Read, drag or throw 160 dusty books back to their genre, and watch the color, the candles and the fire come home.",
+    tags: ["game", "3d", "cozy"],
+    accent: "#e8a04a",
+    accentBg: "linear-gradient(135deg, #4a2510 0%, #1a0c05 100%)",
+    href: "genre-athenaeum/",
+    status: "live",
+  },
+  {
     slug: "chameleon",
     title: "Meccha Chameleon",
     description: "A blank figure is hiding in today's photo. Find it as fast as you can — your time and your click count are the only score. One a day.",

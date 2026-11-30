@@ -17,6 +17,7 @@ export function makePost(renderer, scene, camera) {
       float D(vec2 o){ float z=texture2D(tDepth,vUv+o*uPx).x*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
       void main(){
         vec3 c=texture2D(tScene,vUv).rgb;
+        if(!(c.r>=0.&&c.g>=0.&&c.b>=0.)) c=vec3(0.); c=min(c,vec3(40.));   // one bad pixel would black out the bloom
         float d=D(vec2(0)); 
         // second derivative of 1/depth is zero on any flat plane, so only true creases and outlines draw
         float i=1./d, h=1./D(vec2(1,0))+1./D(vec2(-1,0))-2.*i, v=1./D(vec2(0,1))+1./D(vec2(0,-1))-2.*i;
@@ -31,11 +32,19 @@ export function makePost(renderer, scene, camera) {
   composer.addPass(bloom);
   composer.addPass(new OutputPass());
   const grade = new ShaderPass({
-    uniforms: { tDiffuse: { value: null }, uT: { value: 0 } },
+    uniforms: { tDiffuse: { value: null }, uRush: { value: 0 }, uGlow: { value: 0 }, uHue: { value: new THREE.Color(1, 1, 1) } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-    fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uT;
+    fragmentShader: `varying vec2 vUv; uniform sampler2D tDiffuse; uniform float uRush,uGlow; uniform vec3 uHue;
       float h(vec2 p){ return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453); }
       void main(){ vec3 c=texture2D(tDiffuse,vUv).rgb;
+        if(uRush>.002){                                        // the rush: everything streaks toward the middle and the colors split
+          vec2 dir=vUv-vec2(.5,.48); float far=smoothstep(.02,.62,length(dir)); float reach=uRush*(.015+.06*far), j=h(gl_FragCoord.xy*.013);
+          vec3 acc=vec3(0.); float tot=0.;
+          for(int i=0;i<18;i++){ float k=(float(i)+j)/18.; float w=1.-k*.65; vec2 o=dir*reach*k; float ca=1.+.1*uRush;
+            acc+=w*vec3(texture2D(tDiffuse,vUv-o*ca).r,texture2D(tDiffuse,vUv-o).g,texture2D(tDiffuse,vUv-o*(2.-ca)).b); tot+=w; }
+          c=mix(c,acc/tot,min(1.,uRush*3.));
+        }
+        if(uGlow>.002){ float g0=dot(c,vec3(.3,.59,.11)); c=mix(vec3(g0),c,1.+.28*uGlow)*(1.+.12*uGlow); vec2 e=vUv-.5; c+=uHue*dot(e,e)*.65*uGlow; }
         float l=dot(c,vec3(.3,.59,.11));
         c=mix(c,vec3(l)*vec3(1.1,.97,.78),.14);              // a little sepia
         c+=vec3(.022,.011,.004)*(1.-l);                       // shadows never go dead black
@@ -45,6 +54,7 @@ export function makePost(renderer, scene, camera) {
   composer.addPass(grade);
   return {
     bloom,
+    rush(blur, glow, hue) { const u = grade.uniforms; u.uRush.value = blur; u.uGlow.value = glow; if (hue) u.uHue.value.copy(hue); },
     resize(w, h, dpr) {
       rt.setSize(w * dpr, h * dpr);
       composer.setPixelRatio(dpr); composer.setSize(w, h);
