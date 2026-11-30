@@ -122,9 +122,235 @@
     updateCards();
   }
 
-  function play(g) {
-    window.open(g.url, "_blank", "noopener");
-    markDone(g.id, true);
+  // ---------- Playing ----------
+  /* Two ways to play. Games whose sites allow it (EMBED in games.js) open in
+     the in-site player: the real game in a frame under a thin Dailies bar.
+     The rest refuse to be framed, so they open in their own tab and Bardudi
+     pops out in a floating always-on-top window (Document Picture-in-Picture,
+     Chrome/Edge) holding your list. Without that, we ask when you come back. */
+  const canEmbed = (g) => typeof EMBED !== "undefined" && EMBED.has(g.id);
+  const plainClick = (e) => !(e && (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey));
+  const canFloat = () => "documentPictureInPicture" in window;
+  let current = null; // the game being played
+
+  function play(g, e) {
+    if (e && !plainClick(e)) return; // cmd-click etc: let the browser open a tab
+    current = g.id;
+    if (e) e.preventDefault();
+    if (canEmbed(g)) openPlayer(g); else playOutside(g);
+  }
+
+  /* Chrome lets one click do one "opening" (a tab or the floating window),
+     so the first time we ask for the floating window first and then try the
+     tab. If the tab gets blocked, Bardudi's card shows an "Open" link for it,
+     and every game after that opens from the card with a single click. */
+  let pendingOpen = null;
+  function playOutside(g) {
+    const floatingAlready = fwin && !fwin.closed;
+    const floating = inList(g.id) && canFloat() && !floatingAlready ? openFloat() : Promise.resolve(floatingAlready);
+    const w = window.open(g.url, "_blank");
+    if (w) { try { w.opener = null; } catch {} pendingOpen = null; } else pendingOpen = g.id;
+    floating.then((ok) => {
+      if (ok) renderFloat();
+      else if (!w) location.href = g.url; // nothing could open: just go there
+      else if (inList(g.id)) askOnReturn(g);
+    });
+  }
+
+  // The game after this one on today's list that isn't ticked yet.
+  const nextAfter = (id) => {
+    const list = liveList();
+    const i = list.findIndex((g) => g.id === id);
+    return list.slice(i + 1).concat(list.slice(0, Math.max(0, i))).find((g) => !isDone(g.id) && g.id !== id) || null;
+  };
+
+  // ---------- The in-site player ----------
+  function openPlayer(g) {
+    let p = $("player");
+    if (!p) {
+      p = document.createElement("div");
+      p.id = "player";
+      p.className = "player";
+      p.setAttribute("role", "dialog");
+      p.innerHTML =
+        '<div class="p-bar">' +
+          '<button class="p-back" aria-label="Back to Dailies">' + BIRD + '<span>Dailies</span></button>' +
+          '<div class="p-title"><span class="p-name"></span><span class="p-step"></span></div>' +
+          '<div class="p-actions"><a class="p-out" target="_blank" rel="noopener">Open in new tab ↗</a>' +
+          '<button class="btn p-done"></button></div>' +
+        "</div>" +
+        '<div class="p-stage"></div>';
+      document.body.appendChild(p);
+      p.querySelector(".p-back").onclick = () => closePlayer();
+    }
+    if (!document.body.classList.contains("playing")) {
+      document.body.classList.add("playing");
+      history.pushState({ player: 1 }, "");
+    }
+    p.hidden = false;
+    renderPlayer(g);
+    let seen = "";
+    try { seen = localStorage.getItem(KEY + "-player-note") || ""; } catch {}
+    if (!seen) {
+      toast("Games played here keep their own stats, separate from playing on their site.", [["Got it"]]);
+      try { localStorage.setItem(KEY + "-player-note", "1"); } catch {}
+    }
+  }
+
+  function renderPlayer(g) {
+    const p = $("player");
+    current = g.id;
+    p.setAttribute("aria-label", "Playing " + g.name);
+    p.querySelector(".p-name").textContent = g.name;
+    const list = liveList();
+    const i = list.findIndex((x) => x.id === g.id);
+    p.querySelector(".p-step").textContent = i >= 0 ? (i + 1) + " of " + list.length : "";
+    const out = p.querySelector(".p-out");
+    out.href = g.url;
+    out.hidden = !canEmbed(g);
+
+    const btn = p.querySelector(".p-done");
+    if (inList(g.id)) {
+      const after = nextAfter(g.id);
+      btn.textContent = isDone(g.id) ? (after ? "Next game →" : "Back to list") : after ? "Done → next" : "Done";
+      btn.onclick = () => {
+        if (!isDone(g.id)) markDone(g.id, true);
+        const n = nextAfter(g.id);
+        if (n) renderPlayer(n); else closePlayer();
+      };
+    } else {
+      btn.textContent = "Add to my list";
+      btn.onclick = () => { toggleList(g.id); renderPlayer(g); };
+    }
+
+    const stage = p.querySelector(".p-stage");
+    if (canEmbed(g)) {
+      let f = stage.querySelector("iframe");
+      if (!f || f.dataset.id !== g.id) {
+        stage.innerHTML = "";
+        f = document.createElement("iframe");
+        f.dataset.id = g.id;
+        f.title = g.name;
+        f.allow = "autoplay; clipboard-write; fullscreen; encrypted-media";
+        f.referrerPolicy = "strict-origin-when-cross-origin";
+        f.src = g.url;
+        stage.appendChild(f);
+      }
+    } else {
+      stage.innerHTML =
+        '<div class="p-outside">' +
+          '<svg class="p-orn" viewBox="30 10 190 140" aria-hidden="true"><use href="#orn"/></svg>' +
+          "<h2>" + esc(g.name) + " opens on its own site.</h2>" +
+          "<p>" + esc(g.name) + " doesn't allow being played inside other pages, so it opens in a new tab" +
+          (canFloat() ? ". Bardudi will float on top with your list." : ". Come back here when you're done.") + "</p>" +
+          '<a class="btn big" href="' + esc(g.url) + '" target="_blank" rel="noopener">Open ' + esc(g.name) + " ↗</a>" +
+        "</div>";
+      stage.querySelector("a").onclick = (e) => play(g, e);
+    }
+  }
+
+  function closePlayer(fromHistory) {
+    const p = $("player");
+    if (!p || p.hidden) return;
+    p.hidden = true;
+    p.querySelector(".p-stage").innerHTML = ""; // stop the game (sound etc.)
+    document.body.classList.remove("playing");
+    if (!fromHistory && history.state && history.state.player) history.back();
+    birdAt = null;
+    updateToday(true);
+  }
+  addEventListener("popstate", () => closePlayer(true));
+  addEventListener("keydown", (e) => { if (e.key === "Escape") closePlayer(); });
+
+  // ---------- Floating Bardudi ----------
+  let fwin = null;
+  const FLOAT_CSS = `
+    *{box-sizing:border-box} html,body{margin:0;height:100%}
+    body{background:#f4efe2;color:#1f1b16;font-family:"Cormorant Garamond",Georgia,serif;display:flex;flex-direction:column}
+    header{display:flex;align-items:center;gap:8px;padding:10px 14px 8px;border-bottom:1px solid #1f1b16;box-shadow:0 3px 0 -2px #f4efe2,0 4px 0 -2px #1f1b16}
+    header svg{width:34px;height:28px} header b{font-size:22px;font-weight:700} header span{margin-left:auto;font:500 10px Jost,system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#5a5246}
+    ul{list-style:none;margin:0;padding:8px 10px;flex:1;overflow:auto}
+    li{display:flex;align-items:center;gap:10px;padding:6px 6px;border-radius:2px}
+    li.cur{background:#f7dd84}
+    li button{width:20px;height:20px;flex:none;border:1.3px solid #1f1b16;background:#fffdf6;padding:0;cursor:pointer;font:700 14px/1 Georgia,serif;color:#1f1b16}
+    li a{color:inherit;text-decoration:none;font-size:19px;font-weight:600;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    li a:hover{text-decoration:underline}
+    li.done a{text-decoration:line-through;color:#8f8573}
+    footer{padding:10px 14px 14px;border-top:1px solid #d9cfb8}
+    .go{display:block;text-align:center;background:#1f1b16;color:#f4efe2;text-decoration:none;border:0;width:100%;padding:11px 10px;cursor:pointer;
+        font:500 11px Jost,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;box-shadow:4px 4px 0 #f2c53d}
+    .go:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #f2c53d}
+    .fin{text-align:center;font-size:20px;font-style:italic;margin:4px 0 0}`;
+
+  async function openFloat() {
+    if (!canFloat()) return false;
+    if (fwin && !fwin.closed) { renderFloat(); return true; }
+    try { fwin = await documentPictureInPicture.requestWindow({ width: 300, height: 400 }); }
+    catch { fwin = null; return false; }
+    const d = fwin.document;
+    d.title = "Bardudi";
+    d.head.innerHTML =
+      '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,600;0,700;1,500&family=Jost:wght@500&display=swap">' +
+      "<style>" + FLOAT_CSS + "</style>";
+    d.body.innerHTML = document.querySelector("body > svg").outerHTML + '<div id="f" style="display:contents"></div>';
+    fwin.addEventListener("pagehide", () => { fwin = null; });
+    renderFloat();
+    return true;
+  }
+
+  function renderFloat() {
+    if (!fwin || fwin.closed) return;
+    const d = fwin.document, f = d.getElementById("f");
+    if (!f) return;
+    const list = liveList();
+    const done = list.filter((g) => isDone(g.id)).length;
+    if (!current || !inList(current) || isDone(current)) current = (nextUp() || {}).id || current;
+    f.innerHTML =
+      "<header>" + BIRD + "<b>Bardudi</b><span>" + done + " of " + list.length + "</span></header>" +
+      "<ul>" + list.map((g) =>
+        '<li class="' + (isDone(g.id) ? "done " : "") + (g.id === current && !isDone(g.id) ? "cur" : "") + '" data-id="' + esc(g.id) + '">' +
+        '<button aria-label="Tick off ' + esc(g.name) + '">' + (isDone(g.id) ? "✓" : "") + "</button>" +
+        '<a href="' + esc(g.url) + '" target="_blank" rel="noopener">' + esc(g.name) + "</a></li>").join("") + "</ul>" +
+      "<footer></footer>";
+    const foot = f.querySelector("footer");
+    const cur = byId(current);
+    if (done === list.length) {
+      foot.innerHTML = '<p class="fin">All done. See you tomorrow.</p>';
+    } else if (cur && pendingOpen === cur.id) {
+      foot.innerHTML = '<a class="go" href="' + esc(cur.url) + '" target="_blank" rel="noopener">Open ' + esc(cur.name) + " ↗</a>";
+      foot.querySelector(".go").onclick = () => { pendingOpen = null; setTimeout(renderFloat, 0); };
+    } else if (cur && !isDone(cur.id)) {
+      const n = nextAfter(cur.id);
+      foot.innerHTML = n
+        ? '<a class="go" href="' + esc(n.url) + '" target="_blank" rel="noopener">Done · next: ' + esc(n.name) + " →</a>"
+        : '<button class="go">✓ Done with ' + esc(cur.name) + "</button>";
+      // let the link open the next game before the card redraws
+      foot.querySelector(".go").onclick = () => { if (n) current = n.id; setTimeout(() => markDone(cur.id, true), 0); };
+    }
+    f.querySelectorAll("li").forEach((li) => {
+      const id = li.dataset.id;
+      li.querySelector("button").onclick = () => markDone(id, !isDone(id));
+      li.querySelector("a").onclick = () => { current = id; pendingOpen = null; setTimeout(renderFloat, 0); };
+    });
+  }
+
+  // No floating window (Safari, Firefox): ask when they come back.
+  function askOnReturn(g) {
+    const back = () => {
+      if (document.hidden) return;
+      document.removeEventListener("visibilitychange", back);
+      if (inList(g.id) && !isDone(g.id)) toast("Finished " + g.name + "?", [["Tick it off", () => markDone(g.id, true)], ["Not yet"]]);
+    };
+    document.addEventListener("visibilitychange", back);
+  }
+
+  function toast(text, buttons) {
+    document.querySelectorAll(".toast").forEach((t) => t.remove());
+    const t = document.createElement("div");
+    t.className = "toast";
+    t.innerHTML = "<p>" + esc(text) + "</p>" + buttons.map((b, i) => '<button class="btn' + (i ? " ghost" : "") + '">' + esc(b[0]) + "</button>").join("");
+    t.querySelectorAll("button").forEach((el, i) => (el.onclick = () => { t.remove(); if (buttons[i][1]) buttons[i][1](); }));
+    document.body.appendChild(t);
   }
 
   // ---------- Sideways rows (shared by both tabs) ----------
@@ -161,7 +387,7 @@
           '<button class="check" aria-label="Tick off ' + esc(g.name) + '">' + CHECK + "</button>" +
         "</div>" +
         '<button class="remove" aria-label="Remove ' + esc(g.name) + '">Remove</button>';
-      el.querySelectorAll("a").forEach((a) => (a.onclick = () => markDone(g.id, true)));
+      el.querySelectorAll("a").forEach((a) => (a.onclick = (e) => play(g, e)));
       el.querySelector(".check").onclick = () => markDone(g.id, !isDone(g.id));
       el.querySelector(".remove").onclick = () => toggleList(g.id);
       el.ondragstart = (e) => { dragId = g.id; el.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; };
@@ -213,11 +439,11 @@
         '<div class="hero-text"><p class="kicker">Up next · ' + esc(GENRE[next.cat] || "") + "</p>" +
         '<h2 class="hero-name">' + esc(next.name) + "</h2>" +
         (next.blurb ? '<p class="hero-blurb">' + esc(next.blurb) + "</p>" : "") +
-        '<div class="hero-actions"><button class="btn big" id="heroPlay">Play →</button>' +
+        '<div class="hero-actions"><a class="btn big" id="heroPlay" href="' + esc(next.url) + '" target="_blank" rel="noopener">Play →</a>' +
         '<button class="btn ghost" id="heroSkip">Already done</button></div>' +
         '<p class="tally">' + done + " of " + list.length + " done</p>" + lemons + "</div>";
-      $("heroPlay").onclick = () => play(next);
-      hero.querySelector(".hero-art").onclick = () => markDone(next.id, true);
+      $("heroPlay").onclick = (e) => play(next, e);
+      hero.querySelector(".hero-art").onclick = (e) => play(next, e);
       $("heroSkip").onclick = () => markDone(next.id, true);
     }
     hero.querySelectorAll("[data-goto]").forEach((b) => (b.onclick = () => show(b.dataset.goto)));
@@ -236,6 +462,7 @@
     renderHero(list, next, done);
     if ($("listShelf").edges) $("listShelf").edges();
     moveBird(next, instant);
+    renderFloat();
   }
 
   // The bird perches on the next card and hops along the row.
@@ -281,6 +508,7 @@
       '<a class="card-name" href="' + esc(g.url) + '" target="_blank" rel="noopener"><h3>' + esc(g.name) + "</h3></a>" +
       (g.blurb ? '<p class="blurb">' + esc(g.blurb) + "</p>" : "");
     el.querySelector(".mark").onclick = () => toggleList(g.id);
+    el.querySelectorAll("a").forEach((a) => (a.onclick = (e) => play(g, e)));
     return el;
   }
   // Added/not-added without rebuilding, so rows keep their scroll position.

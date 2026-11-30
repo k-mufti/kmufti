@@ -131,3 +131,8 @@ const GAMES = [
 
 // What "Add the popular ones" puts on an empty list.
 const STARTER = ["wordle", "connections", "strands", "mini", "worldle", "chameleon"];
+
+// Games whose sites allow being shown inside another page (checked 2026-11-27 from
+// their X-Frame-Options / frame-ancestors headers). These play in the in-site
+// player; everything else opens in its own tab with Bardudi floating alongside.
+const EMBED = new Set(["quordle","octordle","sedecordle","duotrigordle","waffle","squareword","phoodle","semantle","squaredle","minute-cryptic","typeshift","spelltower","weaver","redactle","worldle","globle","globle-capitals","travle","flagle","countryle","statele","maptap","geogrid","geoguessr-daily","gerrymandle","murdle","nerdle","mathler","primel","hexcodle","echo-chess","weddle","framed","actorle","emovi","boxoffice","spotle","guess-the-audio","timeguessr","whentaken","chronophoto","chronofive","costcodle","metazooa","metaflora","guess-the-game","pokedoku","squirdle","loldle"]);

@@ -223,3 +223,47 @@ main { padding: 0 0 80px; }
 
 /* Confetti when the last game is ticked (app.js celebrate). */
 .confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1000; }
+
+/* ---------- The in-site player (app.js openPlayer) ---------- */
+body.playing { overflow: hidden; }
+.player { position: fixed; inset: 0; z-index: 900; display: flex; flex-direction: column; background: var(--paper); }
+.player[hidden] { display: none; }
+.p-bar {
+  display: flex; align-items: center; gap: 22px; padding: 8px var(--g);
+  border-bottom: 1px solid var(--ink); box-shadow: 0 3px 0 -2px var(--paper), 0 4px 0 -2px var(--ink);
+  position: relative; z-index: 1; background: var(--paper);
+}
+.p-back { display: flex; align-items: center; gap: 8px; background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink); }
+.p-back .bird { width: 40px; height: 34px; }
+.p-back span { font-family: var(--serif); font-size: 24px; font-weight: 700; }
+.p-back:hover span { text-decoration: underline; text-underline-offset: 4px; }
+.p-title { display: flex; align-items: baseline; gap: 12px; min-width: 0; padding-left: 22px; border-left: 1px solid var(--rule); }
+.p-name { font-family: var(--serif); font-size: 26px; font-weight: 700; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.p-step { font-family: var(--caps); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink-3); white-space: nowrap; }
+.p-actions { margin-left: auto; display: flex; align-items: center; gap: 22px; }
+.p-out { font-family: var(--caps); font-size: 10.5px; font-weight: 500; letter-spacing: 0.18em; text-transform: uppercase; color: var(--ink-2); white-space: nowrap; }
+.p-out[hidden] { display: none; }
+.p-done { white-space: nowrap; cursor: pointer; }
+.p-stage { flex: 1; position: relative; background: #fff; }
+.p-stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.p-outside { position: absolute; inset: 0; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 24px; }
+.p-orn { width: min(280px, 60vw); height: auto; margin-bottom: 8px; }
+.p-outside h2 { font-family: var(--serif); font-size: clamp(30px, 3.4vw, 46px); font-weight: 700; margin: 0 0 10px; }
+.p-outside p { font-family: var(--serif); font-size: 21px; color: var(--ink-2); max-width: 34em; margin: 0 0 28px; }
+.p-outside .btn { text-decoration: none; }
+a.btn { display: inline-block; text-decoration: none; }
+@media (max-width: 760px) {
+  .p-bar { flex-wrap: wrap; gap: 8px 14px; }
+  .p-back span, .p-out { display: none; }
+  .p-title { padding-left: 12px; }
+  .p-actions { gap: 12px; }
+}
+
+/* small question at the bottom of the page */
+.toast {
+  position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1100;
+  display: flex; align-items: center; gap: 14px; padding: 14px 16px 14px 22px; max-width: calc(100vw - 32px);
+  background: var(--paper); border: 1px solid var(--ink); box-shadow: 6px 6px 0 var(--lemon-wash);
+}
+.toast p { margin: 0; font-family: var(--serif); font-size: 20px; font-weight: 600; }
+.toast .btn { cursor: pointer; white-space: nowrap; }
