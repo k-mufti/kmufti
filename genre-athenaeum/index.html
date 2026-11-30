@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Genre Athenaeum — kmufti.com</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <meta name="description" content="A snowed-in library, a fire, and a few hundred misplaced books. Put them back and bring the color home." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=1" />
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }}
+  </script>
+</head>
+<body>
+  <canvas id="view" aria-label="A snowed-in wooden library with a fire in the middle"></canvas>
+
+  <header>
+    <a class="brand" href="../">kmufti.com</a>
+    <button id="sound" aria-pressed="true">Sound on</button>
+  </header>
+
+  <!-- room preview only: goes away when the sorting is in -->
+  <label id="peek" hidden>
+    <span>Dusty</span>
+    <input id="progress" type="range" min="0" max="1" step="0.001" value="0" aria-label="Preview how the room looks as it is sorted" />
+    <span>Cozy</span>
+  </label>
+
+  <div id="door">
+    <h1>Genre Athenaeum</h1>
+    <p>It is snowing, and nothing is where it belongs.</p>
+    <button id="enter" disabled>Lighting the fire…</button>
+  </div>
+
+  <script type="module" src="main.js?v=1"></script>
+</body>
+</html>

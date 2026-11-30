@@ -1,0 +1,29 @@
+:root { --cream: #f3dfb8; --ink: #1a0f08; --ember: #e8a04a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #120a06; color: var(--cream);
+  font-family: "IM Fell English", Georgia, serif; }
+#view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+
+header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between;
+  align-items: center; padding: 14px 20px; pointer-events: none; }
+header > * { pointer-events: auto; }
+.brand, #sound { color: var(--cream); opacity: .75; font: inherit; font-size: 17px; text-decoration: none;
+  background: none; border: 0; padding: 4px 2px; cursor: pointer; text-shadow: 0 1px 6px #000; }
+.brand:hover, #sound:hover { opacity: 1; }
+:focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 3px; }
+
+#peek { position: fixed; z-index: 3; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; gap: 12px;
+  align-items: center; padding: 8px 18px; font-size: 17px; border-radius: 99px; background: rgba(22, 12, 6, .78); }
+#peek[hidden] { display: none; }
+#peek input { width: 240px; accent-color: var(--ember); }
+
+#door { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: 24px; transition: opacity 1.4s ease, visibility 1.4s;
+  background: radial-gradient(circle at 50% 60%, rgba(30, 16, 7, .4), rgba(10, 5, 2, .86) 80%); }
+#door.open { opacity: 0; visibility: hidden; }
+#door h1 { margin: 0; font: 400 clamp(44px, 7vw, 92px)/1.05 "IM Fell English SC", serif; text-shadow: 0 0 50px rgba(232, 150, 60, .45); }
+#door p { margin: 14px 0 34px; font-size: 22px; font-style: italic; opacity: .85; }
+#enter { font: inherit; font-size: 21px; color: #2a1608; background: #e9c98d; border: 0; border-radius: 4px;
+  padding: 11px 30px; cursor: pointer; }
+#enter:hover { background: #f7dfae; }
+#enter:disabled { background: none; color: var(--cream); opacity: .7; cursor: default; }
