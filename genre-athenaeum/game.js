@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { makePhysics, clearance } from './physics.js';
 import { makeBooks, wrap } from './books.js';
+import { makeTitle } from './title3d.js';
 import { GENRES } from './genres.js';
 import { CASES, CASE, FIRE } from './room.js';
 import { canvasTex, clamp, rng } from './util.js';
@@ -12,6 +13,7 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch
 export function makeGame({ scene, camera, canvas, slots, fire }) {
   const saved = read(), seed = saved?.seed ?? (Math.random() * 2 ** 31 | 0);
   const phys = makePhysics(), B = makeBooks(scene, slots, seed, phys), { books } = B;
+  const st = { time: 0, thrown: 0, burned: 0, run: 0, best: 0, ...(saved?.st || {}) };   // for the ending
   let errors = 0, held = null, live = false, done = false;
 
   if (saved?.b?.length === books.length) {
@@ -28,7 +30,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   let snap = null;                                        // set while previewing: nothing is saved then
   function save() {
     if (snap) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ seed, errors, b: books.map(b => [b.slot ? 's' : 'f', b.slot ? b.slot.i : b.body ? [...b.body.position.toArray(), ...b.body.quaternion.toArray()].map(n => +n.toFixed(3)) : 0, b.tries, b.gold ? 1 : 0]) })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ seed, errors, st, b: books.map(b => [b.slot ? 's' : 'f', b.slot ? b.slot.i : b.body ? [...b.body.position.toArray(), ...b.body.quaternion.toArray()].map(n => +n.toFixed(3)) : 0, b.tries, b.gold ? 1 : 0]) })); } catch {}
   }
   function hud() { $('count').textContent = `${placed()} of ${B.N} shelved`; $('errors').textContent = errors === 1 ? '1 wrong turn' : `${errors} wrong turns`; }
   let saveT; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 2500); };
@@ -131,7 +133,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   function place(b, genre, slot) {
     b.thrown = 0;
     if (genre !== b.genre) return jam(b, genre, slot);
-    const misfit = slot.book; b.gold = b.tries === 0; b.locked = true;
+    const misfit = slot.book; b.gold = b.tries === 0; b.locked = true; if (b.gold) st.best = Math.max(st.best, ++st.run); else st.run = 0;
     if (misfit) B.leave(misfit);
     B.put(b, slot); B.send(b, .5, .12, () => { knock(); chime(genre); const c = new THREE.Color(GENRES[genre].color).offsetHSL(0, .1, .22); puff(b.p, DUSTC, 16, .3); puff(b.p, c, 16, .35, false); });
     pulse = 1;
@@ -139,26 +141,54 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     hud(); save();
     const n = books.filter(x => x.genre === genre && x.locked).length, all = placed();
     if (n === 20) { const nth = GENRES.filter((_, i) => books.filter(x => x.genre === i && x.locked).length === 20).length; setTimeout(() => celebrate(genre, nth), 480); }
-    if (all === B.N) { done = true; flare(genre, 5); setTimeout(() => $('end').classList.add('on'), 12500); $('endline').textContent = `${books.filter(x => x.gold).length} of ${B.N} went home on the first try.`; }
+    if (all === B.N) { done = true; flare(genre, 5); }
     else if (n === 20) { flare(genre, 4); say(`${GENRES[genre].name} is whole again.`); }
   }
   // a whole bookcase done: the rush
-  let rushT = -1, rushAmt = 1, rushEnd = 0; const rushHue = new THREE.Color();
+  let rushT = -1, rush0 = 0, rushAmt = 1, rushEnd = 0; const rushHue = new THREE.Color();
   const bright = g => new THREE.Color(GENRES[g].color).offsetHSL(0, .15, .25), burst = new THREE.Vector3();
   function sparks(g, n) { const c = CASES[g], col = bright(g); for (let i = 0; i < n; i++) { burst.set(c.x + (Math.random() - .5) * CASE.W, c.y + Math.random() * CASE.H * 3, CASE.z + CASE.D); puff(burst, col, 5, .4, false); } }
   function celebrate(genre, nth) {
-    rushT = 0; rushAmt = .5 + nth * .075; rushHue.set(GENRES[genre].color).offsetHSL(0, .15, .12); rush(genre, nth);
+    rushT = 0; rush0 = performance.now(); rushAmt = .5 + nth * .075; rushHue.set(GENRES[genre].color).offsetHSL(0, .15, .12); rush(genre, nth);
     const { beats, final } = scoreTimes(nth); rushEnd = final;
     setTimeout(() => sparks(genre, 8 + nth * 4), 450);
+    if (nth === 8) beginEnding(.45 + final + .12 + 6.2 + 6);      // last chord, 6.2s for the final bells to ring out, then a slow 6s rise
     if (nth === 8) beats.forEach((b, i) => setTimeout(() => { sparks(i, 14); pulse = .6 + i * .12; rushHue.copy(bright(i)); }, 450 + b * 1000));     // one bookcase to a chord
     setTimeout(() => { pulse = .6 + nth * .2; if (nth === 8) { rushHue.setRGB(1, .72, .34); for (let g = 0; g < 8; g++) sparks(g, 10); } else if (final) sparks(genre, nth * 3); }, 450 + final * 1000 + (nth === 8 ? 120 : 0));
   }
   function rushNow(dt) {
-    if (rushT < 0) return null; rushT += dt; const T = rushT; if (T > 4 + rushEnd + 3) { rushT = -1; return { blur: 0, glow: 0, hue: rushHue }; }
+    if (rushT < 0) return null; rushT = (performance.now() - rush0) / 1000; const T = rushT; if (T > 4 + rushEnd + 3) { rushT = -1; return { blur: 0, glow: 0, hue: rushHue }; }
     const swell = (at, len) => { const u = clamp((T - at + .5) / .55); return T < at - .5 ? 0 : u * u * (3 - 2 * u) * (T < at + .25 ? 1 : Math.exp(-(T - at - .25) * len)); };
     // exactly one blur: as the music starts, or for the finale, on the chord where everyone lands
     const all = rushEnd > 5, blur = swell(all ? .6 + rushEnd : .5, 2), glow = all ? Math.max(swell(.5, .25), swell(.6 + rushEnd, .7)) : swell(.5, .9);
     return { blur: blur * rushAmt, glow: glow * rushAmt, hue: rushHue };
+  }
+  // ---------- the ending: the game's name rises out of the fire and arrives with the last chord ----------
+  const title = makeTitle(scene); let end = null;         // { T, arrive, gone }
+  function beginEnding(arrive) { end = { T: 0, t0: performance.now(), arrive, gone: 0, told: false }; title.group.visible = true; $('end').classList.remove('on'); document.body.classList.add('ending'); $('say').classList.remove('on'); }
+  function closeEnding(now) { $('end').classList.remove('on'); document.body.classList.remove('ending'); if (now || !end) { end = null; title.group.visible = false; title.lamp.intensity = 0; } else end.gone ||= .0001; }
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  function tell() {
+    const gold = books.filter(b => b.gold).length, worst = books.reduce((m, b) => b.tries > m.tries ? b : m, books[0]), m = Math.round(st.time / 60);
+    const rows = [[gold, 'right on the first try'], [errors, errors === 1 ? 'wrong turn' : 'wrong turns'], [st.best, 'longest streak'], [st.time > 20 ? m < 1 ? '<1 min' : m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60}m` : '–', 'by the fire']];
+    $('stats').replaceChildren(...rows.map(([n, l]) => { const d = document.createElement('div'), a = document.createElement('b'), c = document.createElement('span'); a.textContent = n; c.textContent = l; d.append(a, c); return d; }));
+    const odd = []; if (worst.tries > 1) odd.push(`${worst.title} took ${worst.tries + 1} tries to place.`); if (st.burned) odd.push(`The fire gave back ${plural(st.burned, 'book')}.`); else if (st.thrown) odd.push(`${plural(st.thrown, 'book')} took flight.`);
+    $('endline').textContent = `${B.N} books, eight genres, one warm room. ${odd.slice(0, 2).join(' ')}`.trim(); $('end').classList.add('on');
+  }
+  const TA = new THREE.Vector3(), TB = new THREE.Vector3(), TQ = new THREE.Quaternion(), TE = new THREE.Euler(), EMB = new THREE.Color(1, .5, .12);
+  function runEnding(dt, t) {
+    if (!end) return; end.T = (performance.now() - end.t0) / 1000;   // real time, so it lands with the music however slow the frames are
+    const rise = Math.min(6, end.arrive), k = clamp((end.T - (end.arrive - rise)) / rise), e = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, g = title.group; g.visible = k > 0;
+    if (end.gone) end.gone = Math.min(1, end.gone + dt / 1.8);
+    const D = 13.2, hy = Math.tan(camera.fov * Math.PI / 360) * D, hx = hy * camera.aspect, width = Math.min(hx * 2 * .62, hy * 2 * .5 / title.aspect), out = end.gone * end.gone;
+    TA.set(FIRE.x, .7, FIRE.z); TB.set(0, hy * .2 + Math.sin(t * .8) * .03 + out * hy * 1.6, -D).applyMatrix4(camera.matrixWorld);
+    g.position.lerpVectors(TA, TB, e); g.position.y += Math.sin(e * Math.PI) * .9; g.scale.setScalar(Math.max(.001, width * (.015 + .985 * e) * (1 - out * .3)));
+    TQ.setFromRotationMatrix(camera.matrixWorld); TE.set(-.05 + Math.sin(t * .6) * .02 - ndc.y * .03 * (Math.abs(ndc.y) < 2 ? 1 : 0), (1 - e) * 1.1 + Math.sin(t * .45) * .06 + (Math.abs(ndc.x) < 2 ? ndc.x * .12 : 0), 0); g.quaternion.setFromEuler(TE).premultiply(TQ);
+    title.lamp.position.set(g.position.x + Math.sin(t * .5) * 1.5, g.position.y + 2, g.position.z + 4.5); title.lamp.intensity = 26 * e * (1 - out); title.small.visible = k > .97;
+    title.soft.emissiveIntensity = .5 * clamp((end.T - end.arrive) / 1.2);
+    if (k > .01 && k < 1) for (let i = 0; i < 2; i++) { burst.set(g.position.x + (Math.random() - .5) * width * e, g.position.y + (Math.random() - .5) * width * .3 * e, g.position.z); puff(burst, EMB, 1, .3, false); }
+    if (!end.told && end.T > end.arrive + 1.8) { end.told = true; tell(); }
+    if (end.gone >= 1) { end = null; g.visible = false; title.lamp.intensity = 0; }
   }
   // the wrong shelf: it shoves itself in, sticks, shudders, and the case spits it across the room
   const OUT = CASE.z + CASE.D + .42;
@@ -175,7 +205,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
         b.p.set(slot.x + Math.sin(T * 74) * .022 * (.4 + k), y + Math.sin(T * 61) * .01, face + .24 - shove * .08); b.q.setFromEuler(e.set(Math.sin(T * 57) * .03, 0, Math.sin(T * 66) * .075 * (.4 + k)));
         b.flash = k * .75; wrongGlow = { genre, k }; return;
       }
-      b.act = null; b.flash = .9; errors++; b.tries++;
+      b.act = null; b.flash = .9; errors++; b.tries++; st.run = 0;
       B.loose(b, { p: { x: slot.x, y, z: OUT + .1 }, q: b.q, v: { x: -slot.x * .28 + (Math.random() - .5) * 3, y: CASES[genre].level ? 2.2 : 1.6, z: 8 + Math.random() * 2.5 },
         w: { x: 6 + Math.random() * 8, y: (Math.random() - .5) * 12, z: (Math.random() - .5) * 14 } }, .07);
       boom(slot.x, y, OUT - .2, genre); boing(); shake = 1; hud(); saveSoon();
@@ -220,6 +250,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     const { b } = drag, v = phys.letGo(); look(); drag = null; const sp = v.length();
     if (over?.slot) {          // let go over a bookcase: that is the spot it tries, however fast the hand was moving
       B.leave(b); b.anim = null; place(b, over.case, over.slot); return; }
+    if (sp > 4) st.thrown++;
     b.thrown = 1.5;                                       // for a moment, hitting a bookcase counts as trying it
     const k = Math.min(1.15, 15 / Math.max(sp, .01)); b.body.velocity.set(v.x * k, v.y * k, v.z * k - Math.max(0, v.y) * .45 - (b.p.z < -3 ? sp * .3 : 0));
     const a = b.body.angularVelocity; a.set(a.x + v.z * .35, a.y + (Math.random() - .5) * sp * .3, a.z - v.x * .35); saveSoon();
@@ -249,7 +280,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
 
   // testing: show the room with n bookcases finished, without touching the real library. 0 puts everything back.
   function preview(n) {
-    if (drag) { phys.letGo(); drag = null; } press = null;
+    closeEnding(true); if (drag) { phys.letGo(); drag = null; } press = null;
     if (held) { const b = release(); B.loose(b, { p: { x: 0, y: 1.2, z: 1.4 }, q: FLAT }); }
     for (const b of books) if (b.act) { b.act = null; B.loose(b, { p: { x: 0, y: 1, z: 1.4 }, q: FLAT }); }
     snap ||= books.map(b => ({ slot: b.slot, p: b.body && b.body.position.clone(), q: b.body && b.body.quaternion.clone(), locked: b.locked, gold: b.gold, flash: 0 }));
@@ -268,16 +299,17 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   const HP = new THREE.Vector3(), HQ = new THREE.Quaternion(), tq = new THREE.Quaternion(), eu = new THREE.Euler();
   return {
     B, books, slots, puffs, phys, celebrate, preview, get held() { return held; }, get progress() { return placed() / B.N; }, resumed: !!saved,
-    start() { live = true; $('hud').hidden = false; if (done || placed() === B.N) return; say(placed() || errors ? 'Right where you left it.' : 'Click a book to read it, or drag it anywhere.', 6000); },
-    restart() { try { localStorage.removeItem(KEY); } catch {} location.reload(); },
+    start() { live = true; $('hud').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } say(placed() || errors ? 'Right where you left it.' : 'Click a book to read it, or drag it anywhere.', 6000); },
+    closeEnding, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
     update(dt, t) {
       if (drag) phys.pull(dragPoint(drag.z0), dt);
       phys.step(dt);
       for (const { b, genre } of [...phys.hits]) if (b.body && b.thrown > 0 && b !== drag?.b) { const s = bestSlot(genre, b.p); B.settle(b); B.leave(b); place(b, genre, s); }
       // the fire does not want books
       for (const body of phys.bodies) { const p = body.position; if (body.sleepState !== 2 && body !== drag?.b.body && Math.hypot(p.x - FIRE.x, p.z - FIRE.z) < .82 && p.y < .95) {
-        const a = Math.random() * Math.PI; body.velocity.set(Math.cos(a) * 3, 5.5 + Math.random() * 1.5, Math.abs(Math.sin(a)) * 2.6 + .6); body.angularVelocity.set(Math.random() * 10, Math.random() * 6, Math.random() * 10); body.book.thrown = 0; pulse = 1.6; knock(); puff(body.book.p, new THREE.Color(1, .5, .12), 22, .4, false); } }
-      if (live) look();
+        const a = Math.random() * Math.PI; body.velocity.set(Math.cos(a) * 3, 5.5 + Math.random() * 1.5, Math.abs(Math.sin(a)) * 2.6 + .6); body.angularVelocity.set(Math.random() * 10, Math.random() * 6, Math.random() * 10); body.book.thrown = 0; st.burned++; pulse = 1.6; knock(); puff(body.book.p, new THREE.Color(1, .5, .12), 22, .4, false); } }
+      if (live && !done && !snap && !document.hidden) st.time += dt;
+      if (live) look(); runEnding(dt, t);
       const moving = B.update(dt); runFx(dt); shake *= Math.exp(-dt * 7);
       if (wrongGlow) { const M = CASES[wrongGlow.genre].plaque.material[4]; M.emissive.setHex(0xff2a12); M.emissiveIntensity = 1.5; wrongGlow.k += dt; if (wrongGlow.k > 1.35) { M.emissive.setHex(0xffc070); M.emissiveIntensity = 0; wrongGlow = null; } }
       if (held) {
@@ -293,7 +325,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
         for (let a = 0; a < 3; a++) dp[i * 3 + a] += d.v.getComponent(a) * dt; const a = clamp(d.life / d.max); dc[i * 4 + 3] = d.dust ? a * a * .34 : -a; }
       dg.attributes.position.needsUpdate = dg.attributes.c.needsUpdate = true;
       pulse *= Math.exp(-dt * 1.6); tintT = Math.max(0, tintT - dt); fire.uni.uTint.value.lerp(tintT > 0 ? tint : WHITE, 1 - Math.exp(-dt * 2.5));
-      return { moving, pulse, shake, rush: rushNow(dt) };
+      return { moving, pulse, shake, rush: rushNow(dt), dim: end ? clamp((end.T - end.arrive + 2.4) / 3) * (1 - end.gone) : 0 };
     },
   };
 }

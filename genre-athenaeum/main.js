@@ -68,6 +68,7 @@ function frame() {
   if (g.moving) { if (shadowTick++ % 3 === 0) fire.light.shadow.needsUpdate = true; } else if (shadowTick) { shadowTick = 0; fire.light.shadow.needsUpdate = true; }
   const cozy = prog;
   if (g.shake > .01 && !still) { camera.position.x += Math.sin(t * 71) * .045 * g.shake; camera.position.y += Math.sin(t * 83) * .035 * g.shake; camera.updateMatrixWorld(); }
+  post.dim(g.dim);
   if (g.rush) post.rush(still ? 0 : g.rush.blur, g.rush.glow, g.rush.hue);
   fire.update(t, Math.min(1.12, cozy + g.pulse * .07), camera);
   flames.uT.value = snow.uT.value = t; const lit = clamp(cozy / .56);      // a few candles to begin with, every one burning by the fourth or fifth bookcase
@@ -86,8 +87,8 @@ $('enter').onclick = () => { entered = true; $('door').classList.add('open'); st
 let muted = false;
 $('sound').onclick = () => { muted = !muted; if (!muted) startSound(); setMuted(muted); $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !muted); };
 $('again').onclick = () => { if (confirm('Mix up every book and start a new library? This one will be lost.')) game.restart(); };
-$('stay').onclick = () => $('end').classList.remove('on');
-$('anew').onclick = () => game.restart();
+$('stay').onclick = () => game.closeEnding();
+$('anew').onclick = () => { game.restart(); target = null; };
 
 // for poking at the room from the console
 window.GA = { scene, camera, renderer, fire, room, post, game, go: v => { target = prog = v; }, skip: () => { entered = true; walk = 1; $('door').style.display = 'none'; game.start(); } };

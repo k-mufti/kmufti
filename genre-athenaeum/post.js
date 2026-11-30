@@ -11,9 +11,9 @@ export function makePost(renderer, scene, camera) {
   const composer = new EffectComposer(renderer);
   const ink = new ShaderPass(new THREE.ShaderMaterial({
     uniforms: { tDiffuse: { value: null }, tScene: { value: rt.texture }, tDepth: { value: rt.depthTexture },
-      uPx: { value: new THREE.Vector2() }, uNear: { value: camera.near }, uFar: { value: camera.far } },
+      uPx: { value: new THREE.Vector2() }, uDim: { value: 0 }, uNear: { value: camera.near }, uFar: { value: camera.far } },
     vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=vec4(position.xy,0.,1.); }`,
-    fragmentShader: `varying vec2 vUv; uniform sampler2D tScene,tDepth; uniform vec2 uPx; uniform float uNear,uFar;
+    fragmentShader: `varying vec2 vUv; uniform sampler2D tScene,tDepth; uniform vec2 uPx; uniform float uNear,uFar,uDim;
       float D(vec2 o){ float z=texture2D(tDepth,vUv+o*uPx).x*2.-1.; return 2.*uNear*uFar/(uFar+uNear-z*(uFar-uNear)); }
       void main(){
         vec3 c=texture2D(tScene,vUv).rgb;
@@ -25,6 +25,8 @@ export function makePost(renderer, scene, camera) {
         float lum=dot(c,vec3(.3,.59,.11));
         e*=.62*(1.-smoothstep(.35,1.1,lum))*(1.-smoothstep(24.,30.,d));
         c=mix(c,c*vec3(.2,.13,.1),e);
+        // the ending: everything behind the title sinks back, though the flames keep most of their light
+        c*=mix(1.,mix(.3,.75,smoothstep(.8,1.8,lum)),uDim*smoothstep(13.6,14.6,d));
         gl_FragColor=vec4(c,1.);
       }` }));
   composer.addPass(ink);
@@ -54,6 +56,7 @@ export function makePost(renderer, scene, camera) {
   composer.addPass(grade);
   return {
     bloom,
+    dim(v) { ink.material.uniforms.uDim.value = v; },
     rush(blur, glow, hue) { const u = grade.uniforms; u.uRush.value = blur; u.uGlow.value = glow; if (hue) u.uHue.value.copy(hue); },
     resize(w, h, dpr) {
       rt.setSize(w * dpr, h * dpr);

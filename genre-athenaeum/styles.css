@@ -26,12 +26,20 @@ header > * { pointer-events: auto; }
   background: rgba(22, 12, 6, .72); border-radius: 4px; opacity: 0; transition: opacity .6s; white-space: nowrap; }
 #say.on { opacity: 1; }
 #card { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#end { position: fixed; z-index: 4; left: 50%; top: 13%; transform: translateX(-50%); text-align: center; padding: 22px 44px 26px; background: rgba(22, 12, 6, .84);
-  border-radius: 6px; opacity: 0; visibility: hidden; transition: opacity 1.2s, visibility 1.2s; }
-#end.on { opacity: 1; visibility: visible; }
-#end h2 { margin: 0; font: 400 46px "IM Fell English SC", serif; }
-#end p { font-size: 21px; font-style: italic; margin: 8px 0 20px; }
-#end button { font: inherit; font-size: 19px; margin: 0 6px; padding: 8px 20px; color: #2a1608; background: #e9c98d; border: 0; border-radius: 4px; cursor: pointer; }
+#end { position: fixed; z-index: 4; inset: auto 0 0; padding: 90px 24px 34px; text-align: center; background: linear-gradient(transparent, rgba(12, 6, 2, .82) 38%, rgba(12, 6, 2, .94));
+  opacity: 0; visibility: hidden; transform: translateY(24px); transition: opacity 1.6s, visibility 1.6s, transform 1.6s; }
+#end.on { opacity: 1; visibility: visible; transform: none; }
+#stats { display: flex; justify-content: center; gap: clamp(28px, 5vw, 84px); }
+#stats div { display: flex; flex-direction: column; }
+#stats b { font: 400 clamp(36px, 4vw, 58px)/1 "IM Fell English SC", serif; color: #f7d48c; }
+#stats span { font-size: 19px; margin-top: 4px; }
+#end p { font-size: 21px; font-style: italic; margin: 18px 0 20px; }
+#end button { font: inherit; font-size: 20px; margin: 0 7px; padding: 9px 26px; border: 0; border-radius: 4px; cursor: pointer; color: var(--cream); background: rgba(243, 223, 184, .14); }
+#end button:hover { background: rgba(243, 223, 184, .26); }
+#end #anew { color: #2a1608; background: #e9c98d; }
+#end #anew:hover { background: #f7dfae; }
+#hud, .right button, .brand { transition: opacity 1s; }
+.ending #hud { opacity: 0; }
 
 #door { position: fixed; inset: 0; z-index: 5; display: flex; flex-direction: column; align-items: center;
   justify-content: center; text-align: center; padding: 24px; transition: opacity 1.4s ease, visibility 1.4s;
