@@ -21,7 +21,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     for (const b of books) B.leave(b);
     saved.b.forEach(([where, at, tries, gold], i) => { const b = books[i]; b.tries = tries; b.gold = !!gold;
       if (where === 's' && slots[at] && !slots[at].book) { B.put(b, slots[at]); b.locked = slots[at].genre === b.genre; b.bloom = b.locked ? 1 : 0; }
-      else { const f = Array.isArray(at) && at.length === 7 ? at : [(i * 37 % 41 - 20) / 9, 1 + i % 7 * .3, 1.4 + i % 5 * .15, 0, 0, .707, .707];
+      else { const f = Array.isArray(at) && at.length === 7 ? at : [(i * 37 % 41 - 20) / 9, 1 + i % 7 * .3, .5 + i % 5 * .15, 0, 0, .707, .707];
         phys.add(b, { p: { x: f[0], y: f[1], z: f[2] }, q: { x: f[3], y: f[4], z: f[5], w: f[6] }, asleep: Array.isArray(at) }); } });
     for (const b of books) B.settle(b);
     B.refresh();
@@ -99,7 +99,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     const b = held; held = null; b.held = false; b.p.copy(hand.position); b.q.copy(hand.quaternion); b.s = hand.scale.x / b.h; hand.visible = false; $('card').classList.remove('on'); return b;
   }
   const FLAT = new THREE.Quaternion().setFromEuler(new THREE.Euler(.2, .3, 1.2));
-  function putDown() { const b = release(); B.loose(b, { p: { x: (Math.random() - .5) * 2.4, y: 1.5, z: 1.1 }, q: FLAT, v: { x: 0, y: -1, z: 0 }, w: { x: Math.random() * 2, y: Math.random(), z: 1 } }, .45); saveSoon(); }
+  function putDown() { const b = release(); B.loose(b, { p: { x: (Math.random() - .5) * 2.4, y: 1.5, z: .9 }, q: FLAT, v: { x: 0, y: -1, z: 0 }, w: { x: Math.random() * 2, y: Math.random(), z: 1 } }, .45); saveSoon(); }
 
   // ---------- dust and sparkle ----------
   const DN = 900, dp = new Float32Array(DN * 3), dc = new Float32Array(DN * 4), dv = [], dg = new THREE.BufferGeometry();
@@ -260,10 +260,10 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     ray.setFromCamera(ndc, camera); const o = ray.ray.origin, d = ray.ray.direction, at = z => (z - o.z) / d.z;
     let t = at(z0);
     for (let i = 0; i < 4; i++) { tmp.copy(d).multiplyScalar(t).add(o); const y = clearance(tmp.x, tmp.z); if (tmp.y < y && d.y < 0) t = (y - o.y) / d.y; }
-    aimAt.copy(d).multiplyScalar(t).add(o); aimAt.z = Math.min(aimAt.z, 2.1); aimAt.x = clamp(aimAt.x, -8, 8); aimAt.y = clamp(aimAt.y, .15, 7.6); return aimAt;
+    aimAt.copy(d).multiplyScalar(t).add(o); aimAt.z = Math.min(aimAt.z, 1.4); const wide = .436 * (16 - aimAt.z) - .7; aimAt.x = clamp(aimAt.x, -wide, wide); aimAt.y = clamp(aimAt.y, .15, 7.6); return aimAt;
   }
   function startDrag(b, at) {
-    let z0 = at ? clamp(at.z, CURTAIN, 2.1) : 0;
+    let z0 = at ? clamp(at.z, CURTAIN, 1.3) : 0;
     if (b.held) { z0 = -1; dragPoint(z0); release(); B.loose(b, { p: aimAt.clone(), q: FLAT }, .28); at = aimAt; }
     else if (b.slot) { const p = b.p.clone(); B.loose(b, { p: { x: p.x, y: p.y, z: OUT + .1 }, q: b.q }, .16); at = { x: at.x, y: at.y, z: OUT + .1 + b.d / 2 }; page(); }
     did('drag'); b.thrown = 0; phys.grab(b, at); drag = { b, z0: Math.max(z0, CURTAIN) };
@@ -300,18 +300,39 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   canvas.addEventListener('contextmenu', e => { e.preventDefault(); if (held && !drag) putDown(); });
   let lastThud = 0; phys.onImpact = (b, v) => { const n = performance.now(); if (n - lastThud < 45 || !live) return; lastThud = n; thump(Math.min(1, v / 9)); if (v > 4.5) puff(b.p, DUSTC, 6, .4); };
 
+  // the fallback for "where is that last book": every loose book comes to the rug in neat stacks, and everything unsorted lights up
+  const STACKS = [[0, 1.02], [-.73, 1.02], [.73, 1.02], [-1.46, 1.02], [1.46, 1.02], [-2.19, 1.02], [2.19, 1.02], [-1.1, .44], [1.1, .44], [-.37, .46], [.37, .46], [-1.83, .44], [1.83, .44],
+    [-2.5, -.35], [2.5, -.35], [-2.35, -1.02], [2.35, -1.02], [-1.85, -2.2], [1.85, -2.2], [-4.2, 1.3], [4.2, 1.3], [-2.9, -3.1], [2.9, -3.1]];
+  function gather() {
+    if (!live || drag || done || end) return;
+    const loose = books.filter(b => b.body), wrong = books.filter(b => b.slot && !b.locked);
+    for (const b of loose) { if (b.anim) B.settle(b); B.leave(b); }
+    // low stacks at the front first; taller ones only when there are a lot of books
+    const high = Math.max(1, Math.ceil(loose.length / STACKS.length), Math.min(4, Math.ceil(loose.length / 13)));
+    loose.forEach((b, i) => {
+      const k = Math.floor(i / high), [x, z] = STACKS[k]; let y = .046; for (let j = k * high; j < i; j++) y += loose[j].t + .002;
+      phys.add(b, { p: { x, y: y + b.t / 2, z }, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, (b.yaw || 0) * .25, Math.PI / 2, 'YXZ')), asleep: true });
+      b.thrown = 0; B.send(b, .55 + i % 12 * .05, 1);
+    });
+    for (const b of [...loose, ...wrong]) b.glow = 5;
+    page(); setTimeout(thump, 600, .5);
+    const n = loose.length, m = wrong.length;
+    say(n && m ? `${plural(n, 'book')} on the rug, ${m} still on the wrong shelves.` : n ? `${plural(n, 'book')} on the rug.` : m ? `${plural(m, 'book')} left, all on the wrong shelves.` : held ? 'The last one is in your hand.' : 'Nothing left to find.', 5500);
+    saveSoon();
+  }
+
   // testing: show the room with n bookcases finished, without touching the real library. 0 puts everything back.
   function preview(n) {
     closeEnding(true); if (drag) { phys.letGo(); drag = null; } press = null;
-    if (held) { const b = release(); B.loose(b, { p: { x: 0, y: 1.2, z: 1.4 }, q: FLAT }); }
-    for (const b of books) if (b.act) { b.act = null; B.loose(b, { p: { x: 0, y: 1, z: 1.4 }, q: FLAT }); }
+    if (held) { const b = release(); B.loose(b, { p: { x: 0, y: 1.2, z: .9 }, q: FLAT }); }
+    for (const b of books) if (b.act) { b.act = null; B.loose(b, { p: { x: 0, y: 1, z: .9 }, q: FLAT }); }
     snap ||= books.map(b => ({ slot: b.slot, p: b.body && b.body.position.clone(), q: b.body && b.body.quaternion.clone(), locked: b.locked, gold: b.gold, flash: 0 }));
     for (const b of books) { B.leave(b); b.anim = null; b.thrown = 0; b.s = 1; }
     const mine = new Set(); for (let g = 0; g < n; g++) books.filter(b => b.genre === g).forEach((b, k) => { mine.add(b); const from = { p: b.p.clone(), q: b.q.clone() };
       B.put(b, slots.filter(s => s.genre === g)[k]); b.locked = true; b.gold = k % 3 > 0; if (g === n - 1) { b.p.copy(from.p); b.q.copy(from.q); B.send(b, .5 + k * .03, .35); } else B.settle(b); });
     books.forEach((b, i) => { if (mine.has(b)) return; const o = snap[i]; b.locked = o.locked; b.gold = o.gold;
       if (o.slot && !o.slot.book) B.put(b, o.slot);
-      else phys.add(b, o.p ? { p: o.p, q: o.q, asleep: true } : { p: { x: (i * 37 % 41 - 20) / 9, y: .7 + i % 9 * .25, z: 1.2 + i % 6 * .16 }, q: FLAT });
+      else phys.add(b, o.p ? { p: o.p, q: o.q, asleep: true } : { p: { x: (i * 37 % 41 - 20) / 9, y: .7 + i % 9 * .25, z: .4 + i % 6 * .16 }, q: FLAT });
       B.settle(b); });
     for (const b of books) b.bloom = b.locked && !b.anim ? 1 : 0;
     B.refresh(); hud(); if (!n) snap = null;
@@ -321,8 +342,8 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   const HP = new THREE.Vector3(), HQ = new THREE.Quaternion(), tq = new THREE.Quaternion(), eu = new THREE.Euler();
   return {
     B, books, slots, puffs, phys, celebrate, preview, get held() { return held; }, get progress() { return placed() / B.N; }, resumed: !!saved,
-    start() { live = true; $('hud').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } if (placed() || errors) say('Right where you left it.', 2600); },
-    closeEnding, replayHints, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
+    start() { live = true; $('hud').hidden = $('gather').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } if (placed() || errors) say('Right where you left it.', 2600); },
+    closeEnding, replayHints, gather, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
     update(dt, t) {
       if (drag) phys.pull(dragPoint(drag.z0), dt);
       phys.step(dt);

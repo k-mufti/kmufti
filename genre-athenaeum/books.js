@@ -34,14 +34,14 @@ export function makeSlots(builder, mats, flames) {
   return slots;
 }
 
-const PILES = [[-1.75, -2.2, 3], [-2.35, -1.5, 5], [-1.75, -.4, 3], [-2.5, -.45, 4], [-1.9, .5, 4], [-2.1, 1.9, 5], [-1.3, 1.5, 3], [-.55, 1.15, 1], [-.45, 2, 2], [.5, 1.7, 1], [1.3, 1.25, 3],
-  [1.05, 2.1, 3], [1.95, .55, 4], [2.5, -.4, 5], [1.75, -.45, 3], [1.75, -2.2, 4], [2.4, -1.5, 3], [2.05, 1.95, 4], [-5.35, -2.2, 4], [5.35, -2.3, 4], [-3.5, -3.1, 4], [3.5, -3.1, 3], [-4.5, 1.7, 4], [4.5, 1.75, 5]];
+const PILES = [[-1.75, -2.2, 3], [-2.35, -1.5, 5], [-1.75, -.4, 3], [-2.5, -.45, 4], [-1.9, .5, 4], [-2.1, 1.35, 5], [-1.3, 1.4, 3], [-1.15, .6, 1], [-.5, 1.4, 2], [.3, 1.4, 1], [1.3, 1.25, 3],
+  [.35, .65, 3], [1.95, .55, 4], [2.5, -.4, 5], [1.75, -.45, 3], [1.75, -2.2, 4], [2.4, -1.5, 3], [2.05, 1.4, 4], [-5.35, -2.2, 4], [5.35, -2.3, 4], [-3.5, -3.1, 4], [3.5, -3.1, 3], [-4.3, 1.3, 4], [4.3, 1.3, 5]];
 
 export function makeBooks(scene, slots, seed, phys) {
   const r = rng(seed), books = [];
   GENRES.forEach((G, gi) => shuffle([...LIBRARY[gi]], r).slice(0, PER).forEach(([title, author, blurb]) => {
     books.push({ i: books.length, genre: gi, title, author, blurb, tries: 0, locked: false, gold: false, bloom: 0,
-      t: .175 + r() * .065, h: .5 + r() * .18, d: .4 + r() * .06, yaw: (r() - .5) * .8, jx: (r() - .5) * .12, jz: (r() - .5) * .1, lift: 0, flash: 0, thrown: 0, act: null,
+      t: .175 + r() * .065, h: .5 + r() * .18, d: .4 + r() * .06, yaw: (r() - .5) * .8, jx: (r() - .5) * .12, jz: (r() - .5) * .1, lift: 0, glow: 0, flash: 0, thrown: 0, act: null,
       dust: new THREE.Color(DUST[Math.floor(r() * DUST.length)]),
       col: new THREE.Color(G.color).offsetHSL((r() - .5) * .03, (r() - .5) * .12, (r() - .5) * .1),
       p: new THREE.Vector3(), q: new THREE.Quaternion(), s: 1, anim: null });
@@ -107,14 +107,14 @@ export function makeBooks(scene, slots, seed, phys) {
   H.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e3);
 
   const m = new THREE.Matrix4(), s = new THREE.Vector3() , col = new THREE.Color();
-  const RED = new THREE.Color(1.6, .12, .06), PAGE0 = new THREE.Color(0x8f8a80), PAGE1 = new THREE.Color(0xe8d6ab), G0 = new THREE.Color(0x8d867c), GOLD = new THREE.Color(0xe6bb62), TX0 = new THREE.Color(0x2c2b2a), TX1 = new THREE.Color(0xf6e4b8);
+  const RED = new THREE.Color(1.6, .12, .06), LIT = new THREE.Color(2.6, 1.5, .5), PAGE0 = new THREE.Color(0x8f8a80), PAGE1 = new THREE.Color(0xe8d6ab), G0 = new THREE.Color(0x8d867c), GOLD = new THREE.Color(0xe6bb62), TX0 = new THREE.Color(0x2c2b2a), TX1 = new THREE.Color(0xf6e4b8);
   function write(b) {
     const i = b.i; s.set(b.t, b.h, b.d).multiplyScalar(b.held ? 0 : b.s);
     const p = b.p; m.compose(b.lift && b.slot ? p.clone().add(new THREE.Vector3(0, 0, .12 * b.lift)) : b.lift ? p.clone().add(new THREE.Vector3(0, .04 * b.lift, .1 * b.lift)) : p, b.q, s);
     for (const im of [C, P, G, T, H]) im.setMatrixAt(i, m);
     if (!b.gold) m.scale(s.set(0, 0, 0)); S.setMatrixAt(i, m);
     const c = b.bloom, up = b.lift * .35;
-    C.setColorAt(i, col.lerpColors(b.dust, b.col, c).multiplyScalar(1 + up).lerp(RED, b.flash)); P.setColorAt(i, col.lerpColors(PAGE0, PAGE1, c).multiplyScalar(1 + up));
+    C.setColorAt(i, col.lerpColors(b.dust, b.col, c).multiplyScalar(1 + up).lerp(RED, b.flash).lerp(LIT, b.glow > 0 ? Math.min(1, b.glow) * (.5 + .3 * Math.sin(b.glow * 7)) : 0)); P.setColorAt(i, col.lerpColors(PAGE0, PAGE1, c).multiplyScalar(1 + up));
     G.setColorAt(i, col.lerpColors(G0, GOLD, c)); T.setColorAt(i, col.lerpColors(TX0, TX1, c));
   }
   function flush() { for (const im of [C, P, G, S, T, H]) { im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true; } }
@@ -129,6 +129,7 @@ export function makeBooks(scene, slots, seed, phys) {
         let d = false; const want = this.hover === b ? 1 : 0;
         if (Math.abs(b.lift - want) > .004) { b.lift += (want - b.lift) * (1 - Math.exp(-dt * 16)); d = true; } else if (b.lift !== want) { b.lift = want; d = true; }
         if (b.flash > 0 && !b.act) { b.flash = Math.max(0, b.flash - dt * 1.6); d = true; }
+        if (b.glow > 0) { b.glow = Math.max(0, b.glow - dt); d = true; }
         if (b.thrown > 0) b.thrown -= dt;
         if (b.act) { moving = d = true; b.act(dt); }
         else if (b.anim) {

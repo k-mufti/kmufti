@@ -5,15 +5,25 @@ import { CASES, CASE, FIRE, BACK, FLOOR2, FRONT, HALF } from './room.js';
 export function makePhysics() {
   const world = new CANNON.World({ gravity: new CANNON.Vec3(0, -11, 0) });
   world.allowSleep = true; world.broadphase = new CANNON.SAPBroadphase(world); world.solver.iterations = 14;
-  const bookM = new CANNON.Material('book'), roomM = new CANNON.Material('room');
+  const bookM = new CANNON.Material('book'), roomM = new CANNON.Material('room'), glassM = new CANNON.Material('glass');
   world.addContactMaterial(new CANNON.ContactMaterial(bookM, roomM, { friction: .5, restitution: .22 }));
+  world.addContactMaterial(new CANNON.ContactMaterial(bookM, glassM, { friction: 0, restitution: .3 }));   // nothing may rest on it
   world.addContactMaterial(new CANNON.ContactMaterial(bookM, bookM, { friction: .55, restitution: .1 }));
+
+  // invisible borders around what every window shows, whatever its shape: the camera's narrowest view (see resize() in main.js)
+  const EYE = new CANNON.Vec3(0, 6.2, 16), FWD = new CANNON.Vec3(0, -3.9, -22).unit(), UP = new CANNON.Vec3(0, 22, -3.9).unit(), HX = .436, HY = .25, FRONT_Z = 1.8;
+  const glass = (x, up, f, inset) => { const n = new CANNON.Vec3(x, UP.y * up + FWD.y * f, UP.z * up + FWD.z * f).unit(), b = new CANNON.Body({ type: CANNON.Body.STATIC, material: glassM, shape: new CANNON.Plane() });
+    b.quaternion.setFromVectors(new CANNON.Vec3(0, 0, 1), n); b.position.set(EYE.x + n.x * inset, EYE.y + n.y * inset, EYE.z + n.z * inset); world.addBody(b); };
+  glass(1, 0, HX, .4); glass(-1, 0, HX, .4); glass(0, -1, HY, .12);          // left, right, top: inset by how far the view sways with the mouse
+  // the front is upright: the bottom of the picture slopes, and books would lie down on it
+  const front = new CANNON.Body({ type: CANNON.Body.STATIC, material: glassM, shape: new CANNON.Box(new CANNON.Vec3(14, 9, 1)) }); front.position.set(0, 4, FRONT_Z + 1); world.addBody(front);
+  const inside = p => { const dy = p.y - EYE.y, dz = p.z - EYE.z, d = dy * FWD.y + dz * FWD.z; return p.y > -.5 && p.y < 9 && p.z > -6.4 && p.z < FRONT_Z + .2 && Math.abs(p.x) < Math.min(HALF - .12, HX * d + .35); };
 
   const solid = (hx, hy, hz, x, y, z, ry = 0) => { const b = new CANNON.Body({ type: CANNON.Body.STATIC, material: roomM, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)) });
     b.position.set(x, y, z); b.quaternion.setFromEuler(0, ry, 0); world.addBody(b); return b; };
   // thick slabs rather than planes, so a hard throw cannot slip through
   solid(14, 1, 14, 0, -.955, 0); solid(14, 1, 14, 0, 9.4, 0);
-  solid(14, 8, 1, 0, 4, BACK - .95); solid(14, 8, 1, 0, 4, 3.55);
+  solid(14, 8, 1, 0, 4, BACK - .95);
   for (const s of [-1, 1]) { solid(1, 8, 14, s * (HALF + .9), 4, 0);
     solid((HALF - 2.25) / 2, .1, (FRONT - BACK) / 2, s * (HALF + 2.25) / 2, FLOOR2 - .1, (FRONT + BACK) / 2);  // balcony
     solid(.64, .42, .6, s * 4.0, .42, -.15, s * -.72); solid(.64, 1, .16, s * 4.4, 1, -.6, s * -.72);          // armchair seat, back
@@ -69,7 +79,7 @@ export function makePhysics() {
       hits.length = 0; world.step(1 / 60, dt, 3);
       for (const body of bodies) { if (body.sleepState === CANNON.Body.SLEEPING) continue;
         const p = body.position, v = body.velocity, sp = v.length(); if (sp > 20) v.scale(20 / sp, v);
-        if (!(p.y > -2 && p.y < 11 && Math.abs(p.x) < 10 && p.z > -8 && p.z < 4)) { p.set((Math.random() - .5) * 3, 2.5, 1.2); v.setZero(); body.angularVelocity.setZero(); } }
+        if (!inside(p)) { p.set((Math.random() - .5) * 3, 2.2, .9); v.setZero(); body.angularVelocity.setZero(); } }
     },
     bodies,
   };

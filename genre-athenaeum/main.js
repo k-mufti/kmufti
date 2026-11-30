@@ -88,6 +88,7 @@ $('enter').disabled = false; $('enter').textContent = game.resumed ? 'Come back 
 $('enter').onclick = () => { entered = true; $('door').classList.add('open'); startSound(); setTimeout(game.start, still ? 100 : 1800); };
 let muted = false;
 $('sound').onclick = () => { muted = !muted; if (!muted) startSound(); setMuted(muted); $('sound').textContent = muted ? 'Sound off' : 'Sound on'; $('sound').setAttribute('aria-pressed', !muted); };
+$('gather').onclick = () => { game.gather(); $('gather').blur(); };
 $('help').onclick = () => { game.replayHints(); $('help').blur(); };
 $('again').onclick = () => { if (confirm('Mix up every book and start a new library? This one will be lost.')) game.restart(); };
 $('stay').onclick = () => game.closeEnding();
