@@ -1,28 +1,28 @@
 :root { --cream: #f3dfb8; --ink: #1a0f08; --ember: #e8a04a; }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; overflow: hidden; background: #120a06; color: var(--cream);
-  font-family: "IM Fell English", Georgia, serif; }
+  font-family: "Lora", Georgia, serif; font-weight: 500; }
 #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 
 header { position: fixed; inset: 0 0 auto; z-index: 3; display: flex; justify-content: space-between;
   align-items: center; padding: 14px 20px; pointer-events: none; }
 header > * { pointer-events: auto; }
-.brand, #sound { color: var(--cream); opacity: .75; font: inherit; font-size: 17px; text-decoration: none;
+.brand, #sound { color: var(--cream); opacity: .9; font: inherit; font-size: 20px; text-decoration: none;
   background: none; border: 0; padding: 4px 2px; cursor: pointer; text-shadow: 0 1px 6px #000; }
 .brand:hover, #sound:hover { opacity: 1; }
 :focus-visible { outline: 2px solid var(--ember); outline-offset: 3px; border-radius: 3px; }
 
 .right, #hud { display: flex; gap: 22px; }
-.right button { color: var(--cream); opacity: .75; font: inherit; font-size: 17px; background: none; border: 0; padding: 4px 2px; cursor: pointer; text-shadow: 0 1px 6px #000; }
+.right button { color: var(--cream); opacity: .9; font: inherit; font-size: 20px; background: none; border: 0; padding: 4px 2px; cursor: pointer; text-shadow: 0 1px 6px #000; }
 .right button:hover { opacity: 1; }
-#hud { order: 2; margin-left: auto; margin-right: 30px; font-size: 17px; text-shadow: 0 1px 6px #000; pointer-events: none; }
+#hud { order: 2; margin-left: auto; margin-right: 30px; font-size: 20px; text-shadow: 0 1px 6px #000; pointer-events: none; }
 #hud[hidden] { display: none; }
 .right { order: 3; }
 #tip { position: fixed; z-index: 2; pointer-events: none; transform: translate(-50%, calc(-100% - 16px)); max-width: 320px; padding: 6px 14px 7px; text-align: center;
-  font-size: 21px; line-height: 1.15; color: #2a1608; background: #f0dcb0; border-left: 7px solid var(--g); border-radius: 3px; box-shadow: 0 3px 16px rgba(0, 0, 0, .55); }
+  font-size: 23px; line-height: 1.2; color: #2a1608; background: #f0dcb0; border-left: 7px solid var(--g); border-radius: 3px; box-shadow: 0 3px 16px rgba(0, 0, 0, .55); }
 #tip.carry { transform: translate(-50%, calc(-100% - 64px)); }
 #tip[hidden] { display: none; }
-#say { position: fixed; z-index: 2; left: 50%; bottom: 26px; transform: translateX(-50%); pointer-events: none; font-size: 24px; font-style: italic; padding: 7px 22px;
+#say { position: fixed; z-index: 2; left: 50%; bottom: 26px; transform: translateX(-50%); pointer-events: none; font-size: 27px; padding: 8px 24px;
   background: rgba(22, 12, 6, .72); border-radius: 4px; opacity: 0; transition: opacity .6s; white-space: nowrap; }
 #say.on { opacity: 1; }
 #card { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -31,10 +31,10 @@ header > * { pointer-events: auto; }
 #end.on { opacity: 1; visibility: visible; transform: none; }
 #stats { display: flex; justify-content: center; gap: clamp(28px, 5vw, 84px); }
 #stats div { display: flex; flex-direction: column; }
-#stats b { font: 400 clamp(36px, 4vw, 58px)/1 "IM Fell English SC", serif; color: #f7d48c; }
-#stats span { font-size: 19px; margin-top: 4px; }
-#end p { font-size: 21px; font-style: italic; margin: 18px 0 20px; }
-#end button { font: inherit; font-size: 20px; margin: 0 7px; padding: 9px 26px; border: 0; border-radius: 4px; cursor: pointer; color: var(--cream); background: rgba(243, 223, 184, .14); }
+#stats b { font: 700 clamp(32px, 3.6vw, 52px)/1 "Cinzel Decorative", serif; color: #f7d48c; }
+#stats span { font-size: 22px; margin-top: 4px; }
+#end p { font-size: 25px; margin: 18px 0 20px; }
+#end button { font: inherit; font-size: 22px; margin: 0 7px; padding: 9px 26px; border: 0; border-radius: 4px; cursor: pointer; color: var(--cream); background: rgba(243, 223, 184, .14); }
 #end button:hover { background: rgba(243, 223, 184, .26); }
 #end #anew { color: #2a1608; background: #e9c98d; }
 #end #anew:hover { background: #f7dfae; }
@@ -45,9 +45,11 @@ header > * { pointer-events: auto; }
   justify-content: center; text-align: center; padding: 24px; transition: opacity 1.4s ease, visibility 1.4s;
   background: radial-gradient(circle at 50% 60%, rgba(30, 16, 7, .4), rgba(10, 5, 2, .86) 80%); }
 #door.open { opacity: 0; visibility: hidden; }
-#door h1 { margin: 0; font: 400 clamp(44px, 7vw, 92px)/1.05 "IM Fell English SC", serif; text-shadow: 0 0 50px rgba(232, 150, 60, .45); }
-#door p { margin: 14px 0 34px; font-size: 22px; font-style: italic; opacity: .85; }
-#enter { font: inherit; font-size: 21px; color: #2a1608; background: #e9c98d; border: 0; border-radius: 4px;
+#door h1 { margin: 0; font: 900 clamp(42px, 7.2vw, 104px)/1.08 "Cinzel Decorative", serif; color: transparent; background: linear-gradient(#fffaf0, #fdeccb 50%, #ffd08a 78%, #ffab52); -webkit-background-clip: text; background-clip: text;
+  padding: .08em .12em .2em; filter: drop-shadow(0 4px 2px #2a0f03) drop-shadow(0 0 34px rgba(232, 150, 60, .4)); }
+#door h1 span { display: block; }
+#door p { margin: 16px 0 36px; font-size: clamp(26px, 2.5vw, 38px); line-height: 1.3; color: #fff2d6; text-shadow: 0 2px 10px #000, 0 0 3px #000; }
+#enter { font: inherit; font-size: 25px; color: #2a1608; background: #e9c98d; border: 0; border-radius: 4px;
   padding: 11px 30px; cursor: pointer; }
 #enter:hover { background: #f7dfae; }
 #enter:disabled { background: none; color: var(--cream); opacity: .7; cursor: default; }

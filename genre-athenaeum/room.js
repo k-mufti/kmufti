@@ -198,7 +198,7 @@ export function buildRoom(scene) {
     const k = g.createLinearGradient(0, 0, 0, h); k.addColorStop(0, 'rgba(255,240,200,.5)'); k.addColorStop(1, 'rgba(80,40,10,.4)');
     g.fillStyle = k; g.fillRect(0, 0, w, h);
     g.strokeStyle = '#4b2a10'; g.lineWidth = 5; g.strokeRect(7, 7, w - 14, h - 14);
-    g.fillStyle = '#2d1606'; g.font = '70px "IM Fell English SC", Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#2d1606'; let px = 62; do g.font = `700 ${--px}px "Cinzel Decorative", Georgia, serif`; while (g.measureText(G.name).width > 390); g.textAlign = 'center'; g.textBaseline = 'middle';
     const tw = g.measureText(G.name).width;
     g.lineWidth = 1.5; g.strokeStyle = '#2d1606'; g.strokeText(G.name, w / 2 + 27, h / 2 + 2);
     g.fillText(G.name, w / 2 + 27, h / 2 + 2);

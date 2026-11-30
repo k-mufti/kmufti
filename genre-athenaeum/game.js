@@ -58,13 +58,13 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     g.strokeStyle = ink; g.fillStyle = ink; g.lineWidth = 4; g.strokeRect(34, 34, w - 68, h - 68); g.lineWidth = 1.5; g.strokeRect(46, 46, w - 92, h - 92);
     for (const [x, y] of [[46, 46], [w - 46, 46], [46, h - 46], [w - 46, h - 46]]) { g.beginPath(); g.arc(x, y, 13, 0, 7); g.fillStyle = '#85847f'; g.fill(); g.stroke(); g.beginPath(); g.arc(x, y, 5, 0, 7); g.fillStyle = ink; g.fill(); }
     g.textAlign = 'center'; g.textBaseline = 'middle'; let size = 78, lines;
-    do { size -= 3; g.font = `${size}px "IM Fell English", Georgia, serif`; lines = wrap(g, b.title, 370); } while (size > 30 && (lines.length * size * 1.1 > 340 || lines.some(l => g.measureText(l).width > 380)));
+    do { size -= 3; g.font = `600 ${size}px "Lora", Georgia, serif`; lines = wrap(g, b.title, 370); } while (size > 30 && (lines.length * size * 1.1 > 340 || lines.some(l => g.measureText(l).width > 380)));
     const y0 = 290 - (lines.length - 1) * size * .55; lines.forEach((l, k) => g.fillText(l, w / 2, y0 + k * size * 1.1, 390));
     g.lineWidth = 2.5; g.beginPath(); g.moveTo(170, 520); g.quadraticCurveTo(220, 506, 256, 520); g.quadraticCurveTo(292, 534, 342, 520); g.stroke();
-    g.font = 'italic 38px "IM Fell English", Georgia, serif'; wrap(g, b.author, 370).forEach((l, k) => g.fillText(l, w / 2, 578 + k * 42, 380)); texF.needsUpdate = true;
+    g.font = '500 36px "Lora", Georgia, serif'; wrap(g, b.author, 370).forEach((l, k) => g.fillText(l, w / 2, 578 + k * 42, 380)); texF.needsUpdate = true;
     const k = texB.image.getContext('2d'); dusty(k, w, h, b.i + 305); k.strokeStyle = ink; k.lineWidth = 2; k.strokeRect(46, 46, w - 92, h - 92); k.fillStyle = ink; k.textAlign = 'center'; k.textBaseline = 'middle';
-    k.font = 'italic 46px "IM Fell English", Georgia, serif'; const bl = wrap(k, b.blurb, 370); bl.forEach((l, n) => k.fillText(l, w / 2, h / 2 + (n - (bl.length - 1) / 2) * 60)); texB.needsUpdate = true;
-    const s = texS.image.getContext('2d'); dusty(s, 128, h, b.i + 605); s.save(); s.translate(64, h / 2); s.rotate(Math.PI / 2); s.fillStyle = ink; s.textAlign = 'center'; s.textBaseline = 'middle'; s.font = '58px "IM Fell English", Georgia, serif'; s.fillText(b.title, 0, 0, 620); s.restore(); texS.needsUpdate = true;
+    k.font = '500 41px "Lora", Georgia, serif'; const bl = wrap(k, b.blurb, 370); bl.forEach((l, n) => k.fillText(l, w / 2, h / 2 + (n - (bl.length - 1) / 2) * 60)); texB.needsUpdate = true;
+    const s = texS.image.getContext('2d'); dusty(s, 128, h, b.i + 605); s.save(); s.translate(64, h / 2); s.rotate(Math.PI / 2); s.fillStyle = ink; s.textAlign = 'center'; s.textBaseline = 'middle'; s.font = '600 54px "Lora", Georgia, serif'; s.fillText(b.title, 0, 0, 620); s.restore(); texS.needsUpdate = true;
     $('title').textContent = b.title; $('author').textContent = b.author; $('blurb').textContent = b.blurb;
   }
   function take(b) {
@@ -152,7 +152,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     rushT = 0; rush0 = performance.now(); rushAmt = .5 + nth * .075; rushHue.set(GENRES[genre].color).offsetHSL(0, .15, .12); rush(genre, nth);
     const { beats, final } = scoreTimes(nth); rushEnd = final;
     setTimeout(() => sparks(genre, 8 + nth * 4), 450);
-    if (nth === 8) beginEnding(.45 + final + .12 + 6.2 + 6);      // last chord, 6.2s for the final bells to ring out, then a slow 6s rise
+    if (nth === 8) beginEnding(.45 + final + .12 + 3.4);      // it leaves the fire on the last chord and arrives with the last bell
     if (nth === 8) beats.forEach((b, i) => setTimeout(() => { sparks(i, 14); pulse = .6 + i * .12; rushHue.copy(bright(i)); }, 450 + b * 1000));     // one bookcase to a chord
     setTimeout(() => { pulse = .6 + nth * .2; if (nth === 8) { rushHue.setRGB(1, .72, .34); for (let g = 0; g < 8; g++) sparks(g, 10); } else if (final) sparks(genre, nth * 3); }, 450 + final * 1000 + (nth === 8 ? 120 : 0));
   }
@@ -165,7 +165,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   }
   // ---------- the ending: the game's name rises out of the fire and arrives with the last chord ----------
   const title = makeTitle(scene); let end = null;         // { T, arrive, gone }
-  function beginEnding(arrive) { end = { T: 0, t0: performance.now(), arrive, gone: 0, told: false }; title.group.visible = true; $('end').classList.remove('on'); document.body.classList.add('ending'); $('say').classList.remove('on'); }
+  function beginEnding(arrive) { end = { T: 0, t0: performance.now(), arrive, gone: 0, told: false }; $('end').classList.remove('on'); document.body.classList.add('ending'); $('say').classList.remove('on'); }
   function closeEnding(now) { $('end').classList.remove('on'); document.body.classList.remove('ending'); if (now || !end) { end = null; title.group.visible = false; title.lamp.intensity = 0; } else end.gone ||= .0001; }
   const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
   function tell() {
@@ -178,7 +178,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   const TA = new THREE.Vector3(), TB = new THREE.Vector3(), TQ = new THREE.Quaternion(), TE = new THREE.Euler(), EMB = new THREE.Color(1, .5, .12);
   function runEnding(dt, t) {
     if (!end) return; end.T = (performance.now() - end.t0) / 1000;   // real time, so it lands with the music however slow the frames are
-    const rise = Math.min(6, end.arrive), k = clamp((end.T - (end.arrive - rise)) / rise), e = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, g = title.group; g.visible = k > 0;
+    const rise = Math.min(3.4, end.arrive), k = clamp((end.T - (end.arrive - rise)) / rise), e = k < .5 ? 4 * k ** 3 : 1 - (2 - 2 * k) ** 3 / 2, g = title.group; g.visible = k > 0;
     if (end.gone) end.gone = Math.min(1, end.gone + dt / 1.8);
     const D = 13.2, hy = Math.tan(camera.fov * Math.PI / 360) * D, hx = hy * camera.aspect, width = Math.min(hx * 2 * .62, hy * 2 * .5 / title.aspect), out = end.gone * end.gone;
     TA.set(FIRE.x, .7, FIRE.z); TB.set(0, hy * .2 + Math.sin(t * .8) * .03 + out * hy * 1.6, -D).applyMatrix4(camera.matrixWorld);
@@ -187,7 +187,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
     title.lamp.position.set(g.position.x + Math.sin(t * .5) * 1.5, g.position.y + 2, g.position.z + 4.5); title.lamp.intensity = 26 * e * (1 - out); title.small.visible = k > .97;
     title.soft.emissiveIntensity = .5 * clamp((end.T - end.arrive) / 1.2);
     if (k > .01 && k < 1) for (let i = 0; i < 2; i++) { burst.set(g.position.x + (Math.random() - .5) * width * e, g.position.y + (Math.random() - .5) * width * .3 * e, g.position.z); puff(burst, EMB, 1, .3, false); }
-    if (!end.told && end.T > end.arrive + 1.8) { end.told = true; tell(); }
+    if (!end.told && end.T > end.arrive + 1.5) { end.told = true; tell(); }
     if (end.gone >= 1) { end = null; g.visible = false; title.lamp.intensity = 0; }
   }
   // the wrong shelf: it shoves itself in, sticks, shudders, and the case spits it across the room

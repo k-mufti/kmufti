@@ -41,15 +41,15 @@ function line(text, font, size, depth) {
 }
 
 export function makeTitle(scene) {
-  const SC = px => `${px}px "IM Fell English SC"`, IT = px => `italic ${px}px "IM Fell English"`;
+  const SC = px => `900 ${px}px "Cinzel Decorative"`, IT = px => `600 ${px}px "Lora"`;
   const face = new THREE.MeshStandardMaterial({ color: 0xf3c873, roughness: .34, metalness: .3, emissive: 0x7a3c08, emissiveIntensity: .42 }), edge = new THREE.MeshStandardMaterial({ color: 0x8a4f1c, roughness: .6, metalness: .2, emissive: 0x3a1503, emissiveIntensity: .6 });
   const soft = new THREE.MeshStandardMaterial({ color: 0xf6e4bb, roughness: .6, emissive: 0x7a4a18, emissiveIntensity: .5 });
   // unit width: the longer word, "Athenaeum", is 1 wide
   const b = line('Athenaeum', SC, 1, .3); b.computeBoundingBox(); const bw = b.boundingBox.max.x - b.boundingBox.min.x, a = line('Genre', SC, 1, .3);
-  a.computeBoundingBox(); a.translate(0, .8, 0);
-  const t = line('Every book is home in the', IT, .27, .035); t.translate(0, 1.64, .1);
+  a.computeBoundingBox(); a.translate(0, .92, 0);
+  const t = line('Every book is home in the', IT, .27, .035); t.translate(0, 1.87, .1);
   const group = new THREE.Group(), big = new THREE.Mesh(b, [face, edge]), top = new THREE.Mesh(a, [face, edge]), small = new THREE.Mesh(t, soft), inner = new THREE.Group();
-  inner.add(big, top, small); inner.scale.setScalar(1 / bw); inner.position.y = -.82 / bw; group.add(inner); group.visible = false; scene.add(group);
+  inner.add(big, top, small); inner.scale.setScalar(1 / bw); inner.position.y = -.88 / bw; group.add(inner); group.visible = false; scene.add(group);
   const lamp = new THREE.PointLight(0xffc27a, 0, 0, 1.5); scene.add(lamp);
-  return { group, lamp, aspect: 1.9 / bw, small, soft };
+  return { group, lamp, aspect: 2.05 / bw, small, soft };
 }

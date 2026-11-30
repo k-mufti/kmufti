@@ -8,13 +8,25 @@
   <meta name="description" content="A snowed-in library, a fire, and a few hundred misplaced books. Put them back and bring the color home." />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=IM+Fell+English+SC&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Cinzel+Decorative:wght@700;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=8" />
+  <!-- bump every ?v= together with main.js when any of these change, so nobody gets a mix of old and new -->
   <script type="importmap">
   {"imports":{
     "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
     "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
-    "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"
+    "cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js",
+    "./books.js":"./books.js?v=28",
+    "./fire.js":"./fire.js?v=28",
+    "./game.js":"./game.js?v=28",
+    "./genres.js":"./genres.js?v=28",
+    "./library.js":"./library.js?v=28",
+    "./physics.js":"./physics.js?v=28",
+    "./post.js":"./post.js?v=28",
+    "./room.js":"./room.js?v=28",
+    "./sound.js":"./sound.js?v=28",
+    "./title3d.js":"./title3d.js?v=28",
+    "./util.js":"./util.js?v=28"
   }}
   </script>
 </head>
@@ -39,12 +51,12 @@
   </div>
 
   <div id="door">
-    <h1>Genre Athenaeum</h1>
-    <p>It is snowing, and nothing is where it belongs.</p>
+    <h1><span>Genre</span> <span>Athenaeum</span></h1>
+    <p>Sort every book back to its shelf, and bring the library to life.</p>
     <button id="enter" disabled>Lighting the fire…</button>
   </div>
 
-  <script type="module" src="main.js?v=23"></script>
+  <script type="module" src="main.js?v=28"></script>
   <script src="../presence.js" data-slug="genre-athenaeum" defer></script>
 </body>
 </html>

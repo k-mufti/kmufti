@@ -7,7 +7,7 @@ import { LIBRARY } from './library.js';
 
 const ROWS = [7, 7, 6], PER = 20, PITCH = .266, N = GENRES.length * PER;
 const DUST = [0x7a7b7e, 0x85868a, 0x6a6c70, 0x8f9093, 0x5d5f64];
-const SERIF = '"IM Fell English", Georgia, serif';
+const SERIF = '"Lora", Georgia, serif';
 
 function shuffle(a, r) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 export function wrap(g, text, max) {
@@ -90,7 +90,7 @@ export function makeBooks(scene, slots, seed, phys) {
     g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
     for (const b of books) {
       const x = b.i % 8 * 256, y = Math.floor(b.i / 8) * 96; let size = 50, lines;
-      do { size -= 2; g.font = `${size}px ${SERIF}`; lines = wrap(g, b.title, 236); } while (size > 18 && (lines.length > 2 || lines.some(l => g.measureText(l).width > 240) || lines.length * size > 84));
+      do { size -= 2; g.font = `600 ${size}px ${SERIF}`; lines = wrap(g, b.title, 236); } while (size > 18 && (lines.length > 2 || lines.some(l => g.measureText(l).width > 240) || lines.length * size > 84));
       lines = lines.slice(0, 3);
       lines.forEach((l, k) => g.fillText(l, x + 128, y + 48 + (k - (lines.length - 1) / 2) * size * .95, 244));
     }

@@ -17,7 +17,7 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0a0502);
 const camera = new THREE.PerspectiveCamera(28, 1.78, 4, 45);
 
 // the plaques are painted on canvas, so the lettering has to be here first
-const fonts = ['62px "IM Fell English SC"', '62px "IM Fell English"', 'italic 46px "IM Fell English"'].map(f => document.fonts.load(f));
+const fonts = ['700 62px "Cinzel Decorative"', '900 62px "Cinzel Decorative"', '500 62px "Lora"', '600 62px "Lora"'].map(f => document.fonts.load(f));
 await Promise.race([Promise.all(fonts), new Promise(r => setTimeout(r, 2500))]);
 
 const room = buildRoom(scene);
@@ -68,12 +68,14 @@ function frame() {
   if (g.moving) { if (shadowTick++ % 3 === 0) fire.light.shadow.needsUpdate = true; } else if (shadowTick) { shadowTick = 0; fire.light.shadow.needsUpdate = true; }
   const cozy = prog;
   if (g.shake > .01 && !still) { camera.position.x += Math.sin(t * 71) * .045 * g.shake; camera.position.y += Math.sin(t * 83) * .035 * g.shake; camera.updateMatrixWorld(); }
+  const cold = (1 - cozy) ** 1.25;                 // every single book takes a little of it away
+  post.cold(cold); moon.intensity = lerp(7, 24, cold);
   post.dim(g.dim);
   if (g.rush) post.rush(still ? 0 : g.rush.blur, g.rush.glow, g.rush.hue);
   fire.update(t, Math.min(1.12, cozy + g.pulse * .07), camera);
   flames.uT.value = snow.uT.value = t; const lit = clamp(cozy / .56);      // a few candles to begin with, every one burning by the fourth or fifth bookcase
   flames.uLit.value = lerp(.03, .74, lit);
-  hemi.intensity = lerp(.5, .42, cozy); hemi.color.setHex(0x8fa6b8).lerp(new THREE.Color(0xd9b48a), cozy);
+  hemi.intensity = lerp(.5, .42, cozy); hemi.color.setHex(0x7f9fc4).lerp(new THREE.Color(0xd9b48a), cozy);
   key.intensity = lerp(.34, .34, cozy);
   candles.forEach((l, i) => l.intensity = lerp(.9, 5, lit) * (1 + Math.sin(t * (3 + i * .37) + i) * .05));
   renderer.toneMappingExposure = lerp(1.28, 1.06, lit);
