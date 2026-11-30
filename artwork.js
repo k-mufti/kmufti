@@ -173,63 +173,13 @@ const ARTWORK = {
       </g>
     </svg>`,
 
-  /* Meccha Chameleon — "FIND MECCHA" painted onto the blank white figure the
-     way the game paints him: the letters are clipped to his silhouette and
-     multiplied over his own shading, so they wrap his curves and fall off his
-     edges. Anton display face, MECCHA in the title's letter colours, on black. */
+  /* Meccha Chameleon — FIND MECCHA painted on a black wall, and him spread-eagled
+     in front of it with the same paint carried across his body. Only his bare
+     hands and feet give him away. Rendered from the game's own pose-4 model. */
   chameleon: `
     <svg viewBox="0 0 320 200" preserveAspectRatio="xMidYMid slice" xmlns="http://www.w3.org/2000/svg">
-      <defs>
-        <!-- turns the render's alpha into solid white, for a silhouette mask -->
-        <filter id="mc-solid" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-          <feColorMatrix type="matrix" values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/>
-        </filter>
-        <!-- The real 3D figure (pose 2), exported straight from the game's own
-             renderer, laid on its side across the tile. Square box centred on
-             the tile so the rotation can't clip it; 270° puts his head left. -->
-        <g id="mc-fig" transform="rotate(270 160 100)">
-          <image href="images/meccha-pose2.png?v=2" x="-5" y="-65" width="330" height="330"
-                 preserveAspectRatio="xMidYMid meet"/>
-        </g>
-        <!-- brush look: wobble the stroke edges, then scratch bristle streaks
-             out of the paint so it reads as dry-brushed, not typed -->
-        <filter id="mc-brush" x="-10%" y="-10%" width="120%" height="120%">
-          <feTurbulence type="fractalNoise" baseFrequency="0.07" numOctaves="2" seed="3" result="wob"/>
-          <feDisplacementMap in="SourceGraphic" in2="wob" scale="4" xChannelSelector="R" yChannelSelector="G" result="paint"/>
-          <feTurbulence type="fractalNoise" baseFrequency="0.25 1.1" numOctaves="2" seed="8" result="bristle"/>
-          <feColorMatrix in="bristle" type="matrix" result="holes"
-                         values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.8 1.95"/>
-          <feComposite in="paint" in2="holes" operator="in"/>
-        </filter>
-        <mask id="mc-body" maskUnits="userSpaceOnUse" x="0" y="0" width="320" height="200">
-          <use href="#mc-fig" filter="url(#mc-solid)"/>
-        </mask>
-      </defs>
-      <rect width="320" height="200" fill="#000000"/>
-      <use href="#mc-fig"/>
-      <!-- the paint: only lands on him, and his shading shows through it -->
-      <g mask="url(#mc-body)" style="mix-blend-mode:multiply" opacity="0.94">
-        <!-- hand-drawn brush letters: wobbly strokes with dry-brush edges,
-             FIND on his top band and MECCHA stacked under it -->
-        <g filter="url(#mc-brush)" fill="none" stroke-linecap="round" stroke-linejoin="round">
-          <g stroke="#e23b2e" stroke-width="7" transform="translate(0 3)">
-            <path d="M121,55 Q112,54 104,56 Q103,67 104,77 M105,66 Q111,65 117,67"/>
-            <path d="M131,55 Q130,66 132,77"/>
-            <path d="M142,77 Q141,65 143,55 Q151,66 159,77 Q158,65 160,54"/>
-            <path d="M171,55 Q170,66 172,77 Q190,78 192,66 Q190,54 171,55"/>
-          </g>
-          <!-- six different colours picked from across the game's MECCHA
-               CHAMELEON title, none repeated -->
-          <g stroke-width="11">
-            <path stroke="#a8e10c" d="M92,146 Q93,116 96,88 Q101,108 107,124 Q112,104 118,87 Q121,116 122,147"/>
-            <path stroke="#8b45d6" d="M153,89 Q141,86 131,90 Q129,117 130,145 Q142,147 155,143 M131,116 Q141,114 149,117"/>
-            <path stroke="#ff8a1f" d="M190,97 Q183,86 172,88 Q160,93 161,117 Q161,144 175,146 Q186,146 191,136"/>
-            <path stroke="#58c4f0" d="M226,96 Q216,87 207,89 Q196,94 196,119 Q197,143 210,146 Q220,145 226,137"/>
-            <path stroke="#e5189c" d="M234,87 Q232,117 233,147 M261,88 Q262,117 262,146 M234,118 Q248,114 261,117"/>
-            <path stroke="#ffd21f" d="M269,147 Q276,117 283,87 Q292,117 301,145 M274,128 Q285,125 295,128"/>
-          </g>
-        </g>
-      </g>
+      <rect width="320" height="200" fill="#000"/>
+      <image href="images/meccha-mural.webp" width="320" height="200" preserveAspectRatio="xMidYMid slice"/>
     </svg>`,
 
   /* Keyboard — a bed of keycaps with a couple of accent keys. */
