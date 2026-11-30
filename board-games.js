@@ -14,7 +14,7 @@
      always more on both sides.
      ========================================================================= */
 
-  const AFTER = "white-canvas";   // the band goes right after this tile
+  const AFTER = "bust";   // the band goes right after this tile
   const COPIES = 3;
 
   const apps = document.getElementById("apps");
