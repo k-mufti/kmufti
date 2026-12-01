@@ -37,10 +37,21 @@ export function makeSlots(builder, mats, flames) {
 const PILES = [[-1.75, -2.2, 3], [-2.35, -1.5, 5], [-1.75, -.4, 3], [-2.5, -.45, 4], [-1.9, .5, 4], [-2.1, 1.35, 5], [-1.3, 1.4, 3], [-1.15, .6, 1], [-.5, 1.4, 2], [.3, 1.4, 1], [1.3, 1.25, 3],
   [.35, .65, 3], [1.95, .55, 4], [2.5, -.4, 5], [1.75, -.45, 3], [1.75, -2.2, 4], [2.4, -1.5, 3], [2.05, 1.4, 4], [-5.35, -2.2, 4], [5.35, -2.3, 4], [-3.5, -3.1, 4], [3.5, -3.1, 3], [-4.3, 1.3, 4], [4.3, 1.3, 5]];
 
-export function makeBooks(scene, slots, seed, phys) {
+// Twenty books per shelf that this player has not had yet
+const READ = 'genre-athenaeum-read', had = () => { try { const h = JSON.parse(localStorage.getItem(READ)); return LIBRARY.map((_, g) => Array.isArray(h?.[g]) ? h[g] : []); } catch { return LIBRARY.map(() => []); } };
+export function deal() { const h = had(); return LIBRARY.map((L, g) => shuffle(L.map((_, i) => i).filter(i => !h[g].includes(i)), Math.random).slice(0, PER)); }
+// a library is over. When too few are left for another one, everything comes back except the books just played
+export function remember(books) {
+  const h = had().map((list, g) => { const now = books.filter(b => b.genre === g).map(b => b.no), all = [...new Set([...list, ...now])]; return LIBRARY[g].length - all.length < PER ? now : all; });
+  try { localStorage.setItem(READ, JSON.stringify(h)); } catch {}
+}
+
+// picks: which books, by their place in library.js. Libraries begun before the list grew have none, and are dealt as they were then.
+export function makeBooks(scene, slots, seed, phys, picks) {
   const r = rng(seed), books = [];
-  GENRES.forEach((G, gi) => shuffle([...LIBRARY[gi]], r).slice(0, PER).forEach(([title, author, blurb]) => {
-    books.push({ i: books.length, genre: gi, title, author, blurb, tries: 0, locked: false, gold: false, bloom: 0,
+  GENRES.forEach((G, gi) => (picks ? picks[gi] : shuffle([...Array(24).keys()], r).slice(0, PER)).forEach(no => {
+    const [title, author, blurb] = LIBRARY[gi][no];
+    books.push({ i: books.length, no, genre: gi, title, author, blurb, tries: 0, locked: false, gold: false, bloom: 0,
       t: .175 + r() * .065, h: .5 + r() * .18, d: .4 + r() * .06, yaw: (r() - .5) * .8, jx: (r() - .5) * .12, jz: (r() - .5) * .1, lift: 0, glow: 0, flash: 0, thrown: 0, act: null,
       dust: new THREE.Color(DUST[Math.floor(r() * DUST.length)]),
       col: new THREE.Color(G.color).offsetHSL((r() - .5) * .03, (r() - .5) * .12, (r() - .5) * .1),

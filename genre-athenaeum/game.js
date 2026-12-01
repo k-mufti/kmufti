@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { makePhysics, clearance } from './physics.js';
-import { makeBooks, wrap } from './books.js';
+import { makeBooks, wrap, deal, remember } from './books.js';
 import { makeTitle } from './title3d.js';
 import { GENRES } from './genres.js';
 import { CASES, CASE, FIRE } from './room.js';
@@ -12,7 +12,8 @@ const read = () => { try { return JSON.parse(localStorage.getItem(KEY)); } catch
 
 export function makeGame({ scene, camera, canvas, slots, fire }) {
   const saved = read(), seed = saved?.seed ?? (Math.random() * 2 ** 31 | 0);
-  const phys = makePhysics(), B = makeBooks(scene, slots, seed, phys), { books } = B;
+  const n = saved ? saved.n : deal();                     // which books are in this library
+  const phys = makePhysics(), B = makeBooks(scene, slots, seed, phys, n), { books } = B;
   const st = { time: 0, thrown: 0, burned: 0, run: 0, best: 0, ...(saved?.st || {}) };   // for the ending
   let errors = 0, held = null, live = false, done = false;
 
@@ -28,9 +29,11 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   }
   const placed = () => books.filter(b => b.locked).length;
   let snap = null;                                        // set while previewing: nothing is saved then
+  let gone = false;                          // starting over: the page saves as it leaves, and must not put this library back
   function save() {
+    if (gone) return;
     if (snap) return;
-    try { localStorage.setItem(KEY, JSON.stringify({ seed, errors, st, b: books.map(b => [b.slot ? 's' : 'f', b.slot ? b.slot.i : b.body ? [...b.body.position.toArray(), ...b.body.quaternion.toArray()].map(n => +n.toFixed(3)) : 0, b.tries, b.gold ? 1 : 0]) })); } catch {}
+    try { localStorage.setItem(KEY, JSON.stringify({ seed, n, errors, st, b: books.map(b => [b.slot ? 's' : 'f', b.slot ? b.slot.i : b.body ? [...b.body.position.toArray(), ...b.body.quaternion.toArray()].map(n => +n.toFixed(3)) : 0, b.tries, b.gold ? 1 : 0]) })); } catch {}
   }
   function hud() { $('count').textContent = `${placed()} of ${B.N} shelved`; $('errors').textContent = errors === 1 ? '1 wrong turn' : `${errors} wrong turns`; }
   let saveT; const saveSoon = () => { clearTimeout(saveT); saveT = setTimeout(save, 2500); };
@@ -303,9 +306,10 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   // the fallback for "where is that last book": every loose book comes to the rug in neat stacks, and everything unsorted lights up
   const STACKS = [[0, 1.02], [-.73, 1.02], [.73, 1.02], [-1.46, 1.02], [1.46, 1.02], [-2.19, 1.02], [2.19, 1.02], [-1.1, .44], [1.1, .44], [-.37, .46], [.37, .46], [-1.83, .44], [1.83, .44],
     [-2.5, -.35], [2.5, -.35], [-2.35, -1.02], [2.35, -1.02], [-1.85, -2.2], [1.85, -2.2], [-4.2, 1.3], [4.2, 1.3], [-2.9, -3.1], [2.9, -3.1]];
+  const HIDDEN = new Set([13, 17, 18, 19, 60, 74, 75, 76, 77, 78]);       // shelf spots the armchairs cover: a wrong book there comes along too
   function gather() {
     if (!live || drag || done || end) return;
-    const loose = books.filter(b => b.body), wrong = books.filter(b => b.slot && !b.locked);
+    const stray = books.filter(b => b.slot && !b.locked), loose = books.filter(b => b.body || stray.includes(b) && HIDDEN.has(b.slot.i)), wrong = stray.filter(b => !HIDDEN.has(b.slot.i));
     for (const b of loose) { if (b.anim) B.settle(b); B.leave(b); }
     // low stacks at the front first; taller ones only when there are a lot of books
     const high = Math.max(1, Math.ceil(loose.length / STACKS.length), Math.min(4, Math.ceil(loose.length / 13)));
@@ -343,7 +347,7 @@ export function makeGame({ scene, camera, canvas, slots, fire }) {
   return {
     B, books, slots, puffs, phys, celebrate, preview, get held() { return held; }, get progress() { return placed() / B.N; }, resumed: !!saved,
     start() { live = true; $('hud').hidden = $('gather').hidden = false; if (placed() === B.N) { done = true; beginEnding(5); return; } if (placed() || errors) say('Right where you left it.', 2600); },
-    closeEnding, replayHints, gather, restart() { if (snap) { closeEnding(true); return preview(0); } try { localStorage.removeItem(KEY); } catch {} location.reload(); },
+    closeEnding, replayHints, gather, restart() { if (snap) { closeEnding(true); return preview(0); } gone = true; remember(books); try { localStorage.removeItem(KEY); } catch {} location.reload(); },
     update(dt, t) {
       if (drag) phys.pull(dragPoint(drag.z0), dt);
       phys.step(dt);
