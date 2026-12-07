@@ -579,3 +579,8 @@ addEventListener('resize', () => {
 
 // debug handle
 window.__rst = { scene, camera, U, groups, finish, measure: () => measure(), stamp, get progress() { return progress; } };
+
+// the reference picture, opened from the title screen
+$('goalbtn').addEventListener('click', () => { $('goal').hidden = false; });
+$('goal').addEventListener('click', () => { $('goal').hidden = true; });
+addEventListener('keydown', (e) => { if (e.code === 'Escape') $('goal').hidden = true; });

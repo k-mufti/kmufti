@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Inter+Tight:wght@200;300&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="../style.css?v=7" />
-  <link rel="stylesheet" href="restore.css?v=1" />
+  <link rel="stylesheet" href="restore.css?v=3" />
   <script type="importmap">
   {"imports":{
     "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
@@ -52,11 +52,19 @@
       <p>The shrine has been underwater for nine thousand years. It's buried in silt and slime. Scrub it back to what it was.</p>
       <div id="load" class="label dim">LOADING <span id="loadpct">0</span>%</div>
       <button id="dive" disabled><span class="fill"></span><span class="txt">Dive in</span></button>
+      <button id="goalbtn" class="btn">What I was going for</button>
       <ul class="keys dim">
         <li><b>Hold click</b> + drag to scrub</li>
         <li><b>Space</b> hold to see the before</li>
       </ul>
     </div>
+  </div>
+
+  <div id="goal" class="overlay" hidden>
+    <figure>
+      <img src="goal.webp" alt="A drowned shrine: a fire burning on an altar at the top of three steps, mossy pillars, sunlight falling through a coffered ceiling, fish overhead" />
+      <figcaption class="label dim">What I was going for · click anywhere to close</figcaption>
+    </figure>
   </div>
 
   <div id="done" class="overlay" hidden>
@@ -71,6 +79,6 @@
     </div>
   </div>
 
-  <script type="module" src="restore.js?v=1"></script>
+  <script type="module" src="restore.js?v=2"></script>
 </body>
 </html>
