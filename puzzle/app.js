@@ -758,7 +758,13 @@
       });
       const tag = el("rect", { class: "cursor-tag", x: 20, y: 30, height: 26, width: 10 });
       const name = el("text", { class: "cursor-name", x: 27, y: 43 });
-      g.appendChild(arrow); g.appendChild(tag); g.appendChild(name);
+      // cursor tag: a little "it!" heart that sits on whoever's it
+      const it = el("g", { class: "it-badge" });
+      const heart = el("path", { class: "it-heart", d: "M0 6 C-12 -6 -24 4 -12 16 L0 26 L12 16 C24 4 12 -6 0 6 Z" });
+      const itTxt = el("text", { class: "it-text", x: 0, y: 15 });
+      itTxt.textContent = "it!";
+      it.appendChild(heart); it.appendChild(itTxt);
+      g.appendChild(arrow); g.appendChild(tag); g.appendChild(name); g.appendChild(it);
       cursorLayer.appendChild(g);
       entry = { el: g, arrow, tag, name, x: p.x, y: p.y };
       peers.set(p.id, entry);
@@ -770,6 +776,7 @@
     entry.name.textContent = p.name;
     entry.tag.setAttribute("width", Math.max(24, p.name.length * 11.5 + 14));
     entry.el.style.transform = `translate(${p.x}px, ${p.y}px)`;
+    entry.el.classList.toggle("is-it", p.id === itId);
     renderPresence();
   }
 
@@ -780,6 +787,32 @@
     peers.delete(id);
     renderPresence();
   }
+
+  /* Cursor tag — the server decides who's it; we just draw the heart. */
+  let itId = null;
+  const myItBadge = document.getElementById("myIt");
+  const tagNote = document.getElementById("tagNote");
+  let tagNoteTimer = 0;
+  function setIt(id, by) {
+    itId = id;
+    peers.forEach((p, pid) => p.el.classList.toggle("is-it", pid === id));
+    myItBadge.hidden = id !== myId;
+    if (!by) return;
+    const who = (pid) => pid === myId ? "you" : (peers.get(pid) ? peers.get(pid).name_ : "someone");
+    const msg = id === myId ? `${who(by)} tagged you — you're it!`
+      : by === myId ? `you tagged ${who(id)}!`
+      : `${who(by)} tagged ${who(id)}`;
+    tagNote.textContent = msg;
+    tagNote.classList.remove("show"); void tagNote.offsetWidth; tagNote.classList.add("show");
+    clearTimeout(tagNoteTimer);
+    tagNoteTimer = setTimeout(() => tagNote.classList.remove("show"), 2200);
+    const p = peers.get(id);
+    if (p) { p.el.classList.remove("tagged"); void p.el.getBoundingClientRect(); p.el.classList.add("tagged"); }
+  }
+  window.addEventListener("pointermove", (e) => {
+    if (myItBadge.hidden) return;
+    myItBadge.style.transform = `translate(${e.clientX + 14}px, ${e.clientY - 30}px)`;
+  });
 
   function renderPresence() {
     const n = peers.size + 1;
@@ -1389,6 +1422,7 @@
         peers.clear();
         cursorLayer.textContent = "";
         for (const p of m.peers) addPeer(p);
+        setIt(m.it || null, null);
         renderPresence();
 
         if (finaleEl || isNewPuzzle) {
@@ -1422,6 +1456,7 @@
       }
 
       case "join": addPeer(m.peer); break;
+      case "it": setIt(m.id, m.by); break;
       case "thought": {
         const p = peers.get(m.id);
         if (p && typeof m.text === "string") showBubble(p.el, m.text.slice(0, 80), p.color);

@@ -31,6 +31,7 @@
 //   {t:"deny", p}                  your grab lost the race; put it back
 //   {t:"thought", id, text}        someone's quick thought (never stored)
 //   {t:"build", v}                 the page's files changed: reload if v is new
+//   {t:"it", id, by}               cursor tag: id is "it" now (by = who tagged them)
 //
 // Production: nginx serves the static hub and proxies /puzzle/api/* here
 // (with the WebSocket Upgrade headers). A leading "/puzzle" is stripped below
@@ -727,6 +728,7 @@ function initPayload(peer) {
     soldOut,
     hard: hardState(),
     peers: peerList(peer),
+    it: itId,
     shelf: shelf.map(shelfCard), // all of it - a 24 cap quietly dropped the oldest
   };
 }
@@ -1108,6 +1110,46 @@ function nextPuzzle() {
   for (const p of peers) if (p.id) send(p, initPayload(p));
 }
 
+/* ---------- Cursor tag --------------------------------------------------
+   A tiny game on the side: once two people are at the table, one of them is
+   "it". Bump your arrow into someone else's and now they're it. A short
+   cooldown after each tag means no instant tag-backs. Nothing is stored. */
+const TAG_RADIUS = 46;      // stage units, tip to tip
+const TAG_COOLDOWN = 1500;  // ms
+let itId = null;
+let lastTagAt = 0;
+const onTable = (p) => p.x >= 0 && p.y >= 0 && p.x <= STAGE_W && p.y <= STAGE_H;
+function seated() { const out = []; for (const p of peers) if (p.id) out.push(p); return out; }
+function pickIt() {
+  const all = seated();
+  if (all.length < 2) {
+    if (itId !== null) { itId = null; broadcast({ t: "it", id: null }); }
+    return;
+  }
+  if (all.some((p) => p.id === itId)) return;
+  const pool = all.filter(onTable).length ? all.filter(onTable) : all;
+  itId = pool[Math.floor(Math.random() * pool.length)].id;
+  lastTagAt = Date.now();
+  broadcast({ t: "it", id: itId, by: null });
+}
+function checkTag(mover) {
+  if (!itId || Date.now() - lastTagAt < TAG_COOLDOWN || !onTable(mover)) return;
+  const all = seated();
+  const it = all.find((p) => p.id === itId);
+  if (!it || !onTable(it)) return;
+  // Either the chaser caught someone, or someone wandered into the chaser.
+  const targets = mover === it ? all.filter((p) => p !== it && onTable(p)) : [mover];
+  for (const t of targets) {
+    if (t === it) continue;
+    if (Math.hypot(t.x - it.x, t.y - it.y) <= TAG_RADIUS) {
+      itId = t.id;
+      lastTagAt = Date.now();
+      broadcast({ t: "it", id: t.id, by: it.id });
+      return;
+    }
+  }
+}
+
 /* ========================================================================
    Message routing
    ======================================================================== */
@@ -1124,6 +1166,7 @@ function handle(peer, raw) {
     send(peer, initPayload(peer));
     broadcast({ t: "join", peer: { id: peer.id, name: peer.name, color: peer.color, x: 0, y: 0, holding: null } }, peer);
     checkVotes();
+    pickIt();
     return;
   }
   if (!peer.id) return; // everything else needs a hello first
@@ -1133,6 +1176,7 @@ function handle(peer, raw) {
       peer.x = clamp(m.x, -200, STAGE_W + 200);
       peer.y = clamp(m.y, -200, STAGE_H + 200);
       dirtyCursors.add(peer);
+      checkTag(peer);
       break;
     case "grab": if (!soldOut) onGrab(peer, m.p | 0); break;
     case "move": onMove(peer, m.x, m.y); break;
@@ -1271,7 +1315,7 @@ server.on("upgrade", (req, socket) => {
   );
   socket.setNoDelay(true);
 
-  const peer = { socket, id: null, name: "someone", color: "#c9663a", x: 0, y: 0, holding: null };
+  const peer = { socket, id: null, name: "someone", color: "#c9663a", x: -150, y: -150, holding: null };
   peers.add(peer);
 
   const bye = () => {
@@ -1280,7 +1324,7 @@ server.on("upgrade", (req, socket) => {
     dirtyCursors.delete(peer);
     // Walking away puts your piece back on the table for everyone else.
     if (peer.holding != null) { const i = peer.holding; peer.holding = null; broadcast({ t: "freed", p: i }); }
-    if (peer.id) { broadcast({ t: "left", id: peer.id }); checkVotes(); }
+    if (peer.id) { broadcast({ t: "left", id: peer.id }); checkVotes(); pickIt(); }
     try { socket.destroy(); } catch {}
   };
 

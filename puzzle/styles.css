@@ -232,6 +232,48 @@ a { color: inherit; text-decoration: none; }
   dominant-baseline: middle;
 }
 
+/* ---------- Cursor tag ------------------------------------------------- */
+.it-badge { display: none; }
+.cursor.is-it .it-badge { display: inline; }
+.it-badge { transform: translate(34px, -26px); }
+.it-heart {
+  fill: #ff7aa8; stroke: #fff; stroke-width: 2.5;
+  transform-box: fill-box; transform-origin: 50% 60%;
+  animation: it-bob 900ms ease-in-out infinite;
+}
+.it-text {
+  font-family: "Instrument Sans", sans-serif; font-weight: 700; font-size: 11px;
+  fill: #fff; text-anchor: middle; dominant-baseline: middle; pointer-events: none;
+}
+@keyframes it-bob { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+.cursor.tagged .cursor-arrow {
+  transform-box: fill-box; transform-origin: 0 0;
+  animation: tag-boop 420ms cubic-bezier(.3, 1.6, .5, 1);
+}
+@keyframes tag-boop { 0% { transform: scale(1.5) rotate(-12deg); } 100% { transform: scale(1) rotate(0); } }
+
+.my-it {
+  position: fixed; left: 0; top: 0; z-index: 50; pointer-events: none;
+  padding: 3px 9px; border-radius: 999px;
+  background: #ff7aa8; color: #fff; border: 2px solid #fff;
+  font: 700 12px "Instrument Sans", sans-serif; letter-spacing: 0.5px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+  animation: my-it-wiggle 1s ease-in-out infinite;
+}
+.my-it[hidden] { display: none; }
+@keyframes my-it-wiggle { 0%, 100% { rotate: -6deg; } 50% { rotate: 6deg; } }
+
+.tag-note {
+  position: fixed; left: 50%; top: 64px; z-index: 50; pointer-events: none;
+  translate: -50% -8px; opacity: 0;
+  padding: 6px 14px; border-radius: 999px;
+  background: #ff7aa8; color: #fff;
+  font: 600 14px "Instrument Sans", sans-serif;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+  transition: opacity 220ms ease, translate 220ms ease;
+}
+.tag-note.show { opacity: 1; translate: -50% 0; }
+
 /* ---------- Quick thoughts ---------------------------------------------- */
 .thought { transition: opacity 240ms ease; }
 .thought.fading { opacity: 0; }
