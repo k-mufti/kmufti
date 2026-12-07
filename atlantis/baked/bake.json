@@ -1,0 +1,35 @@
+{
+ "version": 1796522017,
+ "structRes": 2048,
+ "groundRes": 1024,
+ "struct": {
+  "a": {
+   "file": "struct_a.jpg",
+   "scale": 0.20381637815919684
+  },
+  "b": {
+   "file": "struct_b.jpg",
+   "scale": 0.7062614948223518
+  }
+ },
+ "seabed": {
+  "a": {
+   "file": "seabed_a.jpg",
+   "scale": 0.21189030059091218
+  },
+  "b": {
+   "file": "seabed_b.jpg",
+   "scale": 0.010972772210672941
+  }
+ },
+ "plaza": {
+  "a": {
+   "file": "plaza_a.jpg",
+   "scale": 0.20037339164577206
+  },
+  "b": {
+   "file": "plaza_b.jpg",
+   "scale": 0.5793261492702318
+  }
+ }
+}

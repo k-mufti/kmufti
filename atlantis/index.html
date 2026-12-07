@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlantis: Echo (prototype) — kmufti.com</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Inter+Tight:wght@200;300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css?v=7" />
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+  }}
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- hairline frame, bricelab-style -->
+  <div class="frame" aria-hidden="true">
+    <i class="v v1"></i><i class="v v2"></i><i class="h h1"></i><i class="h h2"></i>
+    <b style="left:26.4%;top:33.7%"></b><b style="left:73.6%;top:33.7%"></b>
+    <b style="left:26.4%;top:66.3%"></b><b style="left:73.6%;top:66.3%"></b>
+  </div>
+
+  <header class="hud tl">
+    <a class="brand" href="../">kmufti.com</a>
+    <div class="label">[ ATLANTIS ] <span class="dim">ECHO · PROTOTYPE</span></div>
+    <nav class="modes label"><a class="on" href="./?hall">ECHO</a> <span class="dim">/</span> <a href="restore/">RESTORE</a></nav>
+  </header>
+
+  <aside class="hud tr">
+    <div class="dotgrid"></div>
+    <div class="vert">DIVE 0x41-AT · <span id="clock">00:00:00</span></div>
+  </aside>
+
+  <section class="hud ml">
+    <div class="label">[ OBJECTIVE ]</div>
+    <div id="objective">Find the Heart of Atlantis.<br><span class="dim">Everything echoes blue.<br>The Heart echoes gold.</span></div>
+  </section>
+
+  <section class="hud bl">
+    <div id="depth" class="big">412</div>
+    <div class="label">M · DEPTH</div>
+  </section>
+
+  <section class="hud br">
+    <div class="label">[ TRIDENT ] <span id="tstate">READY</span></div>
+    <div class="bar"><span id="charge"></span></div>
+    <button id="reveal">[ H ] Reveal heart</button>
+    <div id="coords" class="dim">X 0.500 · Y 0.500</div>
+  </section>
+
+  <div id="toast" class="label"></div>
+
+  <div id="intro" class="overlay">
+    <div class="box">
+      <div class="label dim">SESSION 0x41-AT</div>
+      <h1>Atlantis<span>: Echo</span></h1>
+      <p>It's pitch black at the bottom. Throw the trident. Where it hits, the sound shows you what's there, then fades.</p>
+      <button id="dive"><span class="fill"></span><span class="txt">Hold to dive</span></button>
+      <ul class="keys dim">
+        <li><b>Cursor</b> aim</li>
+        <li><b>Hold click</b> charge · <b>release</b> throw</li><li><b>R</b> new dive</li>
+      </ul>
+    </div>
+  </div>
+
+  <script type="module" src="main.js?v=22"></script>
+</body>
+</html>

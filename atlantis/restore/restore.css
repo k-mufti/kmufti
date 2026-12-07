@@ -1,0 +1,16 @@
+body { cursor: none; }
+.overlay, .overlay * { cursor: default; }
+.big small { font-size: .35em; color: var(--dim); margin-left: .1em; }
+.acc { color: var(--accent); }
+.meter { width: 160px; height: 9px; background: radial-gradient(circle, rgba(127,240,255,.35) .8px, transparent 1px) 0 0 / 3px 3px; }
+.meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
+#intro { background: rgba(0,0,0,.86); }
+#dive[disabled] { opacity: .35; cursor: default; }
+#dive .fill { transition: width .25s; }
+#dive:not([disabled]):hover .fill { width: 100%; }
+#done { background: radial-gradient(ellipse at 30% 50%, rgba(0,0,0,.7), rgba(0,0,0,.15) 70%); place-items: center start; padding-left: 8vw; }
+#done .box { gap: 14px; }
+.row { display: flex; gap: 8px; }
+.btn { border: 1px solid rgba(232,246,248,.3); background: rgba(0,0,0,.35); color: var(--ink); font: inherit; letter-spacing: .16em; text-transform: uppercase; padding: 9px 14px; cursor: pointer; }
+.btn:hover { border-color: rgba(232,246,248,.7); }
+#done.peek { opacity: 0; transition: opacity .2s; }
