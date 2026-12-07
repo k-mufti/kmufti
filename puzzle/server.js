@@ -1114,6 +1114,7 @@ function nextPuzzle() {
    A tiny game on the side: once two people are at the table, one of them is
    "it". Bump your arrow into someone else's and now they're it. A short
    cooldown after each tag means no instant tag-backs. Nothing is stored. */
+const TAG_ON = false;       // flip to true to bring cursor tag back
 const TAG_RADIUS = 46;      // stage units, tip to tip
 const TAG_COOLDOWN = 1500;  // ms
 let itId = null;
@@ -1121,6 +1122,7 @@ let lastTagAt = 0;
 const onTable = (p) => p.x >= 0 && p.y >= 0 && p.x <= STAGE_W && p.y <= STAGE_H;
 function seated() { const out = []; for (const p of peers) if (p.id) out.push(p); return out; }
 function pickIt() {
+  if (!TAG_ON) return;
   const all = seated();
   if (all.length < 2) {
     if (itId !== null) { itId = null; broadcast({ t: "it", id: null }); }
@@ -1133,7 +1135,7 @@ function pickIt() {
   broadcast({ t: "it", id: itId, by: null });
 }
 function checkTag(mover) {
-  if (!itId || Date.now() - lastTagAt < TAG_COOLDOWN || !onTable(mover)) return;
+  if (!TAG_ON || !itId || Date.now() - lastTagAt < TAG_COOLDOWN || !onTable(mover)) return;
   const all = seated();
   const it = all.find((p) => p.id === itId);
   if (!it || !onTable(it)) return;
