@@ -242,10 +242,7 @@ module.exports = function imposter({ send, cleanText, cleanName, newCode, W, R }
 
   function beginClues(room) {
     const d = room.deal;
-    let order = shuffle(d.players);
-    // the imposter never has to go first, with nothing to go on
-    if (order[0] === d.imposter && order.length > 1) [order[0], order[1]] = [order[1], order[0]];
-    room.order = order;
+    room.order = shuffle(d.players);
     room.clueRound = 1;
     room.turn = 0;
     room.clues = {};
