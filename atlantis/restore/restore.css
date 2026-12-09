@@ -76,3 +76,7 @@ body.opening #shop { opacity: 0; pointer-events: none; }
 #shop .slot.held .pr { color: #4ff2ff; }
 #shop .slot.off svg { color: rgba(233, 198, 122, .4); }
 #shop .slot.off .pr { color: rgba(160, 232, 248, .45); }
+
+/* model credits on the title screen */
+#intro .credit { margin-top: 18px; font-size: 10px; letter-spacing: .04em; line-height: 1.5; max-width: 420px; }
+#intro .credit a { color: inherit; }

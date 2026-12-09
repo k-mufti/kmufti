@@ -58,6 +58,13 @@ const DEFAULTS = {
   // snipping: how wide one snip reaches, how the cut piece falls and fades, and the wait between snips
   scCutR: 0.15, scCool: 0.25, scFall: 0.5, scSway: 1.0, scDrift: 1.0, scFadeDelay: 1.2, scFade: 1.5,
   // the feel of a snip: its sound, loose leaves fluttering down, a puff of silt
+  // the broom: held in your hand once bought; its crosshair is a soft circle on the floor (step 2 sweeps inside it)
+  bmSize: 0.42, bmBright: 1.0, bmTwist: 1.57, bmFlip: true, bmHandX: 0.46, bmHandY: -0.5, bmTilt: -0.55, bmFollow: 0.15, bmBob: 0.4,
+  bmInTime: 1.3, bmSwap: 0.25, bmRadius: 0.6, bmRtCol: '#e8d6a8', bmRtA: 0.35,
+  // sweeping: how fast the sand goes, how far down it can go (1 = right to the floor), and how much lighter it looks
+  bmSpeed: 1.0, bmDepth: 0.75, bmLighten: 0.2,
+  // the feel of sweeping: the swish, the sand cloud it kicks up (which settles back down), the broom swinging with your strokes
+  bmSound: 0.5, bmCloud: 1.0, bmCloudCol: '#a8946a', bmCloudA: 1.6, bmSettle: 1.0, bmSwing: 0.35,
   scSound: 0.35, scLeaves: 4, scLeafSize: 0.11, scLeafSink: 1.0, scFlutter: 1.0, scLeafLife: 4.5, scPuff: 1.0,
   // the catch: how the speared fish turns into money
   catchStyle: 'pinned', caFlash: 1.21, caWriggle: 1.0, caCoinSize: 0.74, caCoinTime: 0.46, caFly: 0.6, caPopSize: 18, caSound: 0.5, caMoneySize: 36,
@@ -151,6 +158,7 @@ const U = {
   uHolesF: { value: Array.from({ length: 8 }, () => new THREE.Vector2(0, 999)) }, uHoleN: { value: 0 }, uHoleHalf: { value: 1.3 }, uCRound: { value: 0 },
   uLampP: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -99, 0)) }, uLampOn: { value: new Array(8).fill(0) }, uLampN: { value: 0 },
   uLampCol: { value: new THREE.Color() }, uLampR: { value: 4.5 },
+  tSweep: { value: null }, uSweepDepth: { value: 0.75 }, uSweepLight: { value: 0.2 },
   uCutNow: { value: 0 }, uCutFall: { value: 0.5 }, uCutSway: { value: 1 }, uCutDrift: { value: 1 }, uCutDelay: { value: 1.2 }, uCutFade: { value: 1.5 },
   uCSpread: { value: 2.2 }, uCBase: { value: 0.43 }, uCTint: { value: new THREE.Color() }, uCAmt: { value: 0 }, uCShadow: { value: 1 },
 };
@@ -182,6 +190,11 @@ const SURF_VS = /* glsl */`
   attribute vec2 uv1;
   #endif
   varying vec2 vLm; varying vec2 vTile; varying vec3 vW; varying vec3 vN;
+  #ifdef SWEEP
+  // swept sand: the broom paints this mask (in lightmap space); the sand sinks toward the floor under it
+  uniform sampler2D tSweep; uniform float uSweepDepth, uFloor;
+  varying float vSwept;
+  #endif
   #ifdef CUTS
   // a snipped vine: aCut = (the cut point, when it was cut; -1 = still growing), aOut = which way its wall faces
   attribute vec4 aCut; attribute vec2 aOut;
@@ -197,6 +210,11 @@ const SURF_VS = /* glsl */`
   #endif
     vec4 wp = modelMatrix * vec4(position, 1.0);
     vec3 nrm = mat3(modelMatrix) * normal;
+  #ifdef SWEEP
+    // only what's above the floor can go down (the floor and the steps below it stay put), and never all of it
+    vSwept = texture2D(tSweep, vLm).r;
+    wp.y -= max(wp.y - uFloor, 0.0) * uSweepDepth * vSwept;
+  #endif
   #ifdef CUTS
     vCutA = 0.0;
     if (aCut.w >= 0.0) {
@@ -229,6 +247,9 @@ const SURF_FS = /* glsl */`
   varying vec2 vLm; varying vec2 vTile; varying vec3 vW; varying vec3 vN;
   #ifdef CUTS
   varying float vCutA;
+  #endif
+  #ifdef SWEEP
+  varying float vSwept; uniform float uSweepLight;
   #endif
   ${NOISE_GLSL}
   ${MIST_GLSL}
@@ -266,6 +287,11 @@ const SURF_FS = /* glsl */`
   #endif
     float rim = smoothstep(0.0, 0.45, k) * smoothstep(1.0, 0.55, k);    // freshly scrubbed edge glistens
     vec3 col = mix(d, c, k) * (1.0 + rim * 0.3);
+  #ifdef SWEEP
+    // swept sand is a thin, paler dusting, with faint streaks along the bristles
+    float streak = 0.75 + 0.25 * n3(vec3(vW.xz * vec2(9.0, 2.5), 0.7));
+    col *= 1.0 + uSweepLight * vSwept * streak;
+  #endif
   #ifdef PUDDLES
     if (vN.y > 0.9 && abs(vW.y - uFloor) < 0.03 && uPuddle > 0.0) {
       vec4 rp = uReflMat * vec4(vW, 1.0);
@@ -320,9 +346,9 @@ const SURF_FS = /* glsl */`
     gl_FragColor.rgb = mist(gl_FragColor.rgb, vW);
   }`;
 
-function surfaceMat({ clean, dirty, mask, detail, sc, sd, lm0, puddles, cuts }) {
+function surfaceMat({ clean, dirty, mask, detail, sc, sd, lm0, puddles, cuts, sweep }) {
   const m = new THREE.ShaderMaterial({
-    defines: { ...(man && man.enc === 'sqrt' ? { SQRT_ENC: '' } : {}), ...(lm0 ? { LM_UV0: '' } : {}), ...(detail ? { DETAIL: '' } : {}), ...(puddles ? { PUDDLES: '' } : {}), ...(cuts ? { CUTS: '' } : {}) },
+    defines: { ...(man && man.enc === 'sqrt' ? { SQRT_ENC: '' } : {}), ...(lm0 ? { LM_UV0: '' } : {}), ...(detail ? { DETAIL: '' } : {}), ...(puddles ? { PUDDLES: '' } : {}), ...(cuts ? { CUTS: '' } : {}), ...(sweep ? { SWEEP: '' } : {}) },
     uniforms: {
       tClean: { value: clean }, tDirty: { value: dirty }, tMask: { value: mask }, tDetail: { value: detail || BLACK },
       uSC: { value: sc }, uSD: { value: sd }, uMaskPx: { value: 1 / MASK },
@@ -332,6 +358,7 @@ function surfaceMat({ clean, dirty, mask, detail, sc, sd, lm0, puddles, cuts }) 
       tCaust: U.tCaust, uCaustBox: U.uCaustBox, uSunD: U.uSunD, uHolesF: U.uHolesF, uHoleN: U.uHoleN, uHoleHalf: U.uHoleHalf,
       uCSpread: U.uCSpread, uCBase: U.uCBase, uCTint: U.uCTint, uCAmt: U.uCAmt, uCShadow: U.uCShadow, uCRound: U.uCRound,
       uLampP: U.uLampP, uLampOn: U.uLampOn, uLampN: U.uLampN, uLampCol: U.uLampCol, uLampR: U.uLampR,
+      tSweep: U.tSweep, uSweepDepth: U.uSweepDepth, uSweepLight: U.uSweepLight,
       uCutNow: U.uCutNow, uCutFall: U.uCutFall, uCutSway: U.uCutSway, uCutDrift: U.uCutDrift, uCutDelay: U.uCutDelay, uCutFade: U.uCutFade,
       fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 }, fogDensity: { value: 0.03 },
     },
@@ -400,6 +427,15 @@ function stamp(p, r, str) {
   }
   renderer.setRenderTarget(null);
 }
+// the broom's own mask over the floor and sand (separate from the old scrub mask, which the lights already fill)
+const SWEEP_RT = new THREE.WebGLRenderTarget(MASK, MASK, { format: THREE.RedFormat, type: THREE.UnsignedByteType, depthBuffer: false, generateMipmaps: false, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+U.tSweep.value = SWEEP_RT.texture;
+function sweepStamp(p, r, str) {
+  const g = groups.find((x) => x.key === 'ground'); if (!g || g.box.distanceToPoint(p) > r) return;
+  PAINT.uP.value.copy(p); PAINT.uR.value = r; PAINT.uStr.value = str;
+  renderer.setRenderTarget(SWEEP_RT); renderer.render(g.paintScene, paintCam); renderer.setRenderTarget(null);
+}
+function clearSweep() { renderer.setRenderTarget(SWEEP_RT); renderer.setClearColor(0x000000, 1); renderer.clear(); renderer.setRenderTarget(null); }
 function clearMasks() {
   for (const g of groups) { renderer.setRenderTarget(g.rt); renderer.setClearColor(0x000000, 1); renderer.clear(); }
   renderer.setRenderTarget(null);
@@ -581,6 +617,7 @@ const ready = (async () => {
   // the real fish (CC0 scans by ffish.asia, shrunk in _lab/fish/prep_fish.py)
   const fl = new GLTFLoader(manager).setDRACOLoader(draco);
   await Promise.all(Object.keys(FISH).map(async (k) => { FISH[k] = (await fl.loadAsync(BASE + 'fish_' + k + '.glb' + VER)).scene; }));
+  broom.setModel((await fl.loadAsync(BASE + 'tool_broom.glb' + VER)).scene);
   const sc = man.scene;
   CAM.fromArray(sc.cam); LOOK.fromArray(sc.look); applyCam();
   camera.position.copy(CAM); camera.lookAt(LOOK);
@@ -614,7 +651,7 @@ const ready = (async () => {
     if (key === 'plants') vines.prep(o);
     const lm0 = !o.geometry.attributes.uv1;
     const det = lm0 ? null : detail(String(o.material && o.material.name || '').replace(/^D_/, ''));
-    o.material = surfaceMat({ clean: g.clean, dirty: g.dirty, mask: g.rt.texture, detail: det && det.t, sc: g.sc, sd: g.sd, lm0, puddles: key === 'ground', cuts: key === 'plants' });
+    o.material = surfaceMat({ clean: g.clean, dirty: g.dirty, mask: g.rt.texture, detail: det && det.t, sc: g.sc, sd: g.sd, lm0, puddles: key === 'ground', cuts: key === 'plants', sweep: key === 'ground' });
     g.mats.push(o.material); if (det) det.mats.push(o.material);
     o.layers.enable(1);
     o.geometry.computeBoundsTree();
@@ -628,7 +665,7 @@ const ready = (async () => {
       ln.layers.set(2); ln.raycast = () => {}; ln.frustumCulled = false; wires.add(ln);
     } else eg.dispose();
   });
-  clearMasks();
+  clearMasks(); clearSweep();
   scene.add(gltf.scene); scene.add(wires);
   buildFx(sc);
   if (Q.has('clean')) { U.uWave.value = 99; rv.revealT0 = time; }
@@ -919,25 +956,31 @@ const dust = (() => {
 
 // silt kicked up by the brush
 const puffs = (() => {
-  const N = 900, pos = new Float32Array(N * 3), age = new Float32Array(N).fill(9), vel = new Float32Array(N * 3), size = new Float32Array(N);
+  const N = 1400, pos = new Float32Array(N * 3), age = new Float32Array(N).fill(9), vel = new Float32Array(N * 3), size = new Float32Array(N);
+  const look = new Float32Array(N * 4), sink = new Float32Array(N);   // colour + strength, and how fast it settles (0 = silt that hangs)
+  for (let i = 0; i < N; i++) look.set([0.16, 0.16, 0.12, 1], i * 4);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('age', new THREE.BufferAttribute(age, 1)); g.setAttribute('size', new THREE.BufferAttribute(size, 1));
+  g.setAttribute('look', new THREE.BufferAttribute(look, 4));
   const m = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, fog: false, uniforms: { uPR },
-    vertexShader: `attribute float age; attribute float size; uniform float uPR; varying float vA;
-      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv;
-        gl_PointSize = size * (1.0 + age * 2.5) * uPR * 60.0 / -mv.z; vA = smoothstep(2.2, 0.0, age) * smoothstep(0.0, 0.08, age); }`,
-    fragmentShader: `varying float vA;
+    vertexShader: `attribute float age; attribute float size; attribute vec4 look; uniform float uPR; varying float vA; varying vec3 vC;
+      void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; vC = look.rgb;
+        gl_PointSize = size * (1.0 + age * 2.5) * uPR * 60.0 / -mv.z; vA = smoothstep(2.2, 0.0, age) * smoothstep(0.0, 0.08, age) * look.a; }`,
+    fragmentShader: `varying float vA; varying vec3 vC;
       void main(){ float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.1, d) * vA * 0.22;
-        gl_FragColor = vec4(vec3(0.16, 0.16, 0.12), a); }`,
+        gl_FragColor = vec4(vC, a); }`,
   });
   const pts = new THREE.Points(g, m); pts.frustumCulled = false; pts.raycast = () => {}; pts.renderOrder = 5; scene.add(pts);
   let next = 0;
   return {
-    emit(p, n, count) {
+    // opts: col (THREE.Color), a (strength), sink (settles back down), spread (m)
+    emit(p, n, count, opts) {
+      const c = opts && opts.col, a = opts && opts.a != null ? opts.a : 1, sk = opts && opts.sink || 0, sp = opts && opts.spread || 0.2;
       for (let k = 0; k < count; k++) {
         const i = next; next = (next + 1) % N;
-        pos[i * 3] = p.x + (Math.random() - 0.5) * 0.2; pos[i * 3 + 1] = p.y + (Math.random() - 0.5) * 0.2; pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * 0.2;
+        look[i * 4] = c ? c.r : 0.16; look[i * 4 + 1] = c ? c.g : 0.16; look[i * 4 + 2] = c ? c.b : 0.12; look[i * 4 + 3] = a; sink[i] = sk;
+        pos[i * 3] = p.x + (Math.random() - 0.5) * sp; pos[i * 3 + 1] = p.y + (Math.random() - 0.5) * sp; pos[i * 3 + 2] = p.z + (Math.random() - 0.5) * sp;
         const s = 0.25 + Math.random() * 0.5;
         vel[i * 3] = n.x * s + (Math.random() - 0.5) * 0.5 + STIR.v.x * 0.3; vel[i * 3 + 1] = n.y * s + Math.random() * 0.35 + STIR.v.y * 0.3; vel[i * 3 + 2] = n.z * s + (Math.random() - 0.5) * 0.5 + STIR.v.z * 0.3;
         age[i] = 0; size[i] = 0.5 + Math.random() * 0.8;
@@ -947,10 +990,10 @@ const puffs = (() => {
       for (let i = 0; i < N; i++) {
         if (age[i] > 3) continue;
         age[i] += dt; const d = Math.exp(-dt * 1.6);
-        vel[i * 3] *= d; vel[i * 3 + 1] = vel[i * 3 + 1] * d + dt * 0.05; vel[i * 3 + 2] *= d;
+        vel[i * 3] *= d; vel[i * 3 + 1] = vel[i * 3 + 1] * d + dt * (0.05 - sink[i] * 0.45); vel[i * 3 + 2] *= d;
         pos[i * 3] += vel[i * 3] * dt; pos[i * 3 + 1] += vel[i * 3 + 1] * dt; pos[i * 3 + 2] += vel[i * 3 + 2] * dt;
       }
-      g.attributes.position.needsUpdate = true; g.attributes.age.needsUpdate = true; g.attributes.size.needsUpdate = true;
+      g.attributes.position.needsUpdate = true; g.attributes.age.needsUpdate = true; g.attributes.size.needsUpdate = true; g.attributes.look.needsUpdate = true;
     },
   };
 })();
@@ -1020,12 +1063,15 @@ function measure() {
 
 /* ============================== sound ============================== */
 const audio = (() => {
-  let ctx, scrub, scrubF, amb;
+  let ctx, scrub, scrubF, amb, sweepF, sweepG;
   function init() {
     if (ctx) return; ctx = new AudioContext();
     const len = ctx.sampleRate * 2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
     const noise = () => { const s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.start(); return s; };
+    // the broom: a soft "shhh" of bristles on sand, louder and brighter the faster you sweep
+    sweepF = ctx.createBiquadFilter(); sweepF.type = 'bandpass'; sweepF.frequency.value = 1400; sweepF.Q.value = 0.6;
+    sweepG = ctx.createGain(); sweepG.gain.value = 0; noise().connect(sweepF).connect(sweepG).connect(ctx.destination);
     scrubF = ctx.createBiquadFilter(); scrubF.type = 'bandpass'; scrubF.frequency.value = 900; scrubF.Q.value = 0.7;
     scrub = ctx.createGain(); scrub.gain.value = 0; noise().connect(scrubF).connect(scrub).connect(ctx.destination);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 220;
@@ -1034,6 +1080,11 @@ const audio = (() => {
   }
   return {
     init,
+    sweep(on, speed, v = 1) {   // speed in m/s along the floor
+      if (!ctx) return; const k = on ? clamp(speed / 2.5, 0, 1) : 0, t = ctx.currentTime;
+      sweepG.gain.setTargetAtTime(k * 0.12 * v * (0.85 + Math.random() * 0.3), t, on ? 0.04 : 0.12);
+      sweepF.frequency.setTargetAtTime(900 + k * 1400 + Math.random() * 200, t, 0.08);
+    },
     scrub(v, speed) { if (!ctx) return; scrub.gain.setTargetAtTime(v ? clamp(0.03 + speed * 0.025, 0, 0.16) : 0, ctx.currentTime, 0.05); scrubF.frequency.setTargetAtTime(600 + speed * 120, ctx.currentTime, 0.1); },
     ping() {   // the sonar sweep that "computes" the room
       if (!ctx) return; const t = ctx.currentTime;
@@ -2149,6 +2200,73 @@ const shears = (() => {
   };
 })();
 
+// the broom in your hand: flies up from the tool bar when bought, rests low on the right with the bristles down,
+// leans toward where you point, and drops out of view when you pick up something else
+const broom = (() => {
+  // the model: "Broom wood" by Mehdi Shahsavan (CC BY 4.0, credited on the title screen), shrunk by _lab/prep_tool.py.
+  // It arrives with the room; until then the group is empty.
+  const obj = new THREE.Group(), turn = new THREE.Group(), flip = new THREE.Group(); obj.add(turn); turn.add(flip); obj.visible = false; scene.add(obj);
+  const mats = [];
+  const glint = new THREE.Sprite(new THREE.SpriteMaterial({ map: haloTex, color: 0xfff4d8, blending: THREE.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0, fog: false }));
+  glint.raycast = () => {}; scene.add(glint);
+  const L = new THREE.Vector3(), from = new THREE.Vector3(), _w = new THREE.Vector3(), _e = new THREE.Euler(), _qq = new THREE.Quaternion();
+  let inT = -1, show = 0, press = 0;
+  const local = (x, y, d, out) => {
+    const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * d;
+    return out.set(((x / innerWidth) * 2 - 1) * t * camera.aspect, (-(y / innerHeight) * 2 + 1) * t, -d);
+  };
+  return {
+    obj,
+    setModel(m) {
+      m.traverse((o) => {
+        if (!o.isMesh) return; o.raycast = () => {}; o.frustumCulled = false;
+        o.material.envMap = trident.gold.envMap; o.material.envMapIntensity = 0.5; mats.push([o.material, o.material.color.clone()]);
+      });
+      flip.add(m);
+    },
+    arrive() {
+      const el = document.querySelector('#shop .slot[data-id="broom"]');
+      const r = el ? el.getBoundingClientRect() : { left: innerWidth / 2, top: innerHeight, width: 0, height: 0 };
+      local(r.left + r.width / 2, r.top + r.height / 2, 1, from);
+      inT = 0; show = 1;
+      audio.chime();
+      setTimeout(() => toast('Hold click and sweep the sand away.', 4200), T.bmInTime * 900);
+    },
+    update(dt) {
+      const want = held === 'broom' && !opening.active ? 1 : 0;
+      if (inT < 0) show = clamp(show + (want ? 1 : -1) * dt / Math.max(T.bmSwap, 0.02), 0, 1);
+      obj.visible = show > 0.001;
+      for (const [m, c] of mats) m.color.copy(c).multiplyScalar(T.bmBright);
+      turn.rotation.y = T.bmTwist;   // which way the flat bristle head faces
+      // end over end, keeping the same footprint (the model is 1.7 tall)
+      flip.rotation.z = T.bmFlip ? Math.PI : 0; flip.position.y = T.bmFlip ? 1.7 : 0;
+      if (!obj.visible) { glint.material.opacity = 0; return; }
+      const mx = mouse.x > 5 ? 0 : mouse.x, my = mouse.x > 5 ? 0 : mouse.y;
+      L.set(T.bmHandX + mx * 0.08 * T.bmFollow, T.bmHandY + my * 0.04 * T.bmFollow - (1 - ease(show)) * 0.7, -1.1);
+      L.y += Math.sin(time * 1.1) * 0.01 * T.bmBob; L.x += Math.sin(time * 0.6) * 0.008 * T.bmBob;
+      // bristles down and toward the floor, the handle running up out of frame on the right
+      let pitch = -0.55 + my * 0.15 * T.bmFollow, yaw = 0.2 + mx * 0.2 * T.bmFollow, roll = T.bmTilt + mx * 0.25 * T.bmFollow, sc = 1, spin = 0, glintA = 0;
+      // sweeping: pressed down a little, swinging side to side with each stroke
+      press = lerp(press, sweeper.on ? 1 : 0, 1 - Math.exp(-dt * 10));
+      L.y -= press * 0.015; L.x += sweeper.stroke * 0.06 * T.bmSwing;
+      roll += sweeper.stroke * 0.35 * T.bmSwing; yaw += sweeper.stroke * 0.15 * T.bmSwing; pitch -= press * 0.03;
+      if (inT >= 0) {                      // the unlock flight: up out of the bar with a half turn, then settle
+        inT += dt; const k = clamp(inT / Math.max(T.bmInTime, 0.1), 0, 1), e = ease(k);
+        L.lerpVectors(from, L, e); L.y += Math.sin(Math.PI * k) * 0.15;
+        sc = 0.35 + 0.65 * e + Math.sin(Math.PI * k) * 0.25;
+        spin = (1 - e) * Math.PI;
+        if (k >= 1) { inT = -1; audio.tick(T.caSound * 0.6); }
+        glintA = Math.sin(Math.PI * clamp((k - 0.55) / 0.45, 0, 1));
+      }
+      camera.localToWorld(obj.position.copy(L));
+      obj.quaternion.copy(camera.quaternion).multiply(_qq.setFromEuler(_e.set(pitch, yaw + spin, roll, 'YXZ')));
+      obj.scale.setScalar(T.bmSize * sc);
+      glint.position.copy(obj.position).add(_w.set(0, 0.85 * T.bmSize * sc, 0).applyQuaternion(obj.quaternion));
+      glint.scale.setScalar(0.4 * T.bmSize * (0.6 + glintA)); glint.material.opacity = glintA * 0.9;
+    },
+  };
+})();
+
 // money: a gold coin spins up where the catch happened, then "+$0.10" flies to the counter in the top right
 let money = 0;
 const fmt$ = (v) => '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -2267,6 +2385,7 @@ const shop = {
     if (tl.id === 'lights') unlock.lights();
     if (HOLD.has(tl.id)) { held = tl.id; this.refresh(); }   // a new tool goes straight into your hand
     if (tl.id === 'scissors') shears.arrive();
+    if (tl.id === 'broom') broom.arrive();
   },
 };
 
@@ -2345,12 +2464,79 @@ const snipRet = {
   },
 };
 
+// sweeping: hold the click and keep the broom moving. Only movement sweeps (standing still does nothing),
+// and each pass takes off a little, so a patch needs a few strokes back and forth.
+const sweeper = {
+  on: false, has: false, last: new THREE.Vector3(), speed: 0, dir: new THREE.Vector3(), stroke: 0, cloudAcc: 0, col: new THREE.Color(),
+  start() { if (broom.obj.visible) { this.on = true; this.has = false; } },
+  stop() { this.on = false; this.has = false; },
+  update(dt) {
+    U.uSweepDepth.value = T.bmDepth; U.uSweepLight.value = T.bmLighten;
+    const h = sweepRet.hit;
+    let moved = 0;
+    if (this.on && h && held === 'broom') {
+      const p = h.point, R = T.bmRadius;
+      if (this.has) {
+        const d = this.last.distanceTo(p);
+        if (d > 0.001 && d < 3) {
+          moved = d; this.dir.subVectors(p, this.last).setY(0).normalize();
+          const steps = Math.min(16, Math.ceil(d / (R * 0.3)));
+          const str = 0.03 * T.bmSpeed * Math.min(1, d / (steps * R * 0.3));
+          for (let i = 1; i <= steps; i++) sweepStamp(_s.copy(this.last).lerp(p, i / steps), R, str);
+          // the sand the bristles throw up: pushed ahead of the stroke, low, then settling back down
+          this.cloudAcc += d * 6 * T.bmCloud;
+          if (T.bmCloud > 0 && this.cloudAcc >= 1) {
+            const n = Math.min(12, Math.floor(this.cloudAcc)); this.cloudAcc -= n;
+            this.col.set(T.bmCloudCol);
+            puffs.emit(_s.copy(p).addScaledVector(this.dir, R * 0.5).setY(p.y + 0.05), _v.copy(this.dir).multiplyScalar(0.6).setY(0.35), n,
+              { col: this.col, a: T.bmCloudA, sink: T.bmSettle, spread: R * 0.8 });
+          }
+        }
+      }
+      this.last.copy(p); this.has = true;
+    } else this.has = false;
+    // how fast the broom is going (for the sound and the swing), and which way across the screen
+    this.speed = lerp(this.speed, dt > 0 ? moved / dt : 0, 0.25);
+    const sx = moved > 0 ? Math.sign(this.dir.dot(_s.set(1, 0, 0).applyQuaternion(camera.quaternion))) : 0;   // +1 = stroking right on screen
+    this.stroke = lerp(this.stroke, sx * clamp(this.speed / 2, 0, 1), 1 - Math.exp(-dt * 12));
+    audio.sweep(this.on && this.speed > 0.05, this.speed, T.bmSound);
+  },
+};
+
+// the broom's crosshair: a soft circle lying on the floor under the cursor, the size of one sweep
+const sweepRet = {
+  hit: null,
+  // the floor or sand under the cursor (looking through seagrass and anything already cut away)
+  floorAt(m) {
+    raycaster.setFromCamera(m, camera);
+    const f = raycaster.firstHitOnly; raycaster.firstHitOnly = false;
+    const hs = raycaster.intersectObjects(surfaces, false); raycaster.firstHitOnly = f;
+    for (const h of hs) {
+      const key = h.object.parent && h.object.parent.name || h.object.name;
+      if (key === 'plants') continue;
+      if (key !== 'ground') return null;
+      const n = _v.copy(h.face.normal).transformDirection(h.object.matrixWorld);
+      return n.y > 0.5 ? h : null;
+    }
+    return null;
+  },
+  update() {
+    const can = overCanvas && started && !opening.active && held === 'broom' && broom.obj.visible;
+    this.hit = can && mouse.x < 5 ? this.floorAt(mouse) : null;
+    if (!this.hit) { ring.visible = false; return can; }
+    const h = this.hit, n = _v.copy(h.face.normal).transformDirection(h.object.matrixWorld);
+    ring.visible = true; ring.position.copy(h.point).addScaledVector(n, 0.02); ring.lookAt(_s.copy(h.point).add(n)); ring.scale.setScalar(T.bmRadius);
+    ring.material.color.set(T.bmRtCol); ring.material.opacity = T.bmRtA;
+    return can;
+  },
+};
+
 // the aiming reticle (replaces the cursor while you can throw)
 const reticle = {
   update() {
     const can = overCanvas && !trident.busy && (opening.active ? opening.phase === 'wait' : hunt.on && held === 'trident');
-    const snip = snipRet.update();
-    document.body.classList.toggle('aiming', can || snip);
+    const snip = snipRet.update(), sweep = sweepRet.update();
+    document.body.classList.toggle('aiming', can || snip || sweep);
     const el = $('reticle'); el.hidden = !can; if (!can) return;
     const x = (mouse.x * 0.5 + 0.5) * innerWidth, y = (-mouse.y * 0.5 + 0.5) * innerHeight;
     let on = opening.overFish(x, y);
@@ -2379,8 +2565,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (!started) return;
   if (SCRUB) { painting = true; hasLast = false; } else if (held === 'trident') trident.throwAt(e.clientX, e.clientY);
   else if (held === 'scissors') snipper.click();
+  else if (held === 'broom') sweeper.start();
 });
-addEventListener('pointerup', () => { painting = false; hasLast = false; });
+addEventListener('pointerup', () => { painting = false; hasLast = false; sweeper.stop(); });
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { U.uBefore.value = 1; e.preventDefault(); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') U.uBefore.value = 0; });
 function playReveal() { rv.revealT0 = time; }   // no blueprint wave any more: the room is just there
@@ -2406,7 +2593,7 @@ const MILESTONES = [[0.25, 'The stone remembers its colour.'], [0.5, 'Halfway. T
 const C1 = new THREE.Color(), C2 = new THREE.Color();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05); time += dt;
-  opening.update(dt); hunt.update(dt); trident.update(dt); reticle.update(); catcher.update(dt); unlock.update();
+  opening.update(dt); hunt.update(dt); trident.update(dt); reticle.update(); sweeper.update(dt); catcher.update(dt); unlock.update();
   const wdt = dt * opening.ts; wtime += wdt;          // world time: stops during the opening's freeze
   U.uTime.value = wtime; grade.uniforms.uTime.value = time;
 
@@ -2423,11 +2610,11 @@ function frame() {
 
   applyCam();
   // tiny parallax, frozen while scrubbing so the brush stays put
-  if (!painting) par.lerp(mouse.x > 5 ? par.set(0, 0) : mouse, 1 - Math.exp(-dt * 2));
+  if (!painting && !sweeper.on) par.lerp(mouse.x > 5 ? par.set(0, 0) : mouse, 1 - Math.exp(-dt * 2));
   camera.position.set(CAM.x + par.x * 0.1, CAM.y + par.y * 0.05, CAM.z);
   camera.lookAt(LOOK);
   camera.position.add(trident.shake);
-  shears.update(dt); vines.update(); leafFall.update(dt);
+  shears.update(dt); broom.update(dt); vines.update(); leafFall.update(dt);
 
   // reveal: blueprint wave on load, a sonar ping every few seconds on the title, then the room fills in
   const rs = T.revealSpeed;
@@ -2653,6 +2840,19 @@ if (Q.has('tune')) {
     fsc.add(T, 'scCutR', 0, 1, 0.01).name('one snip reaches (m)'); fsc.add(T, 'scCool', 0, 1, 0.01).name('wait between snips (s)');
     fsc.add(T, 'scFall', 0, 3, 0.01).name('falls how fast'); fsc.add(T, 'scSway', 0, 4, 0.01).name('sways'); fsc.add(T, 'scDrift', -2, 3, 0.01).name('leans off the wall');
     fsc.add(T, 'scFadeDelay', 0, 5, 0.01).name('fades after (s)'); fsc.add(T, 'scFade', 0.05, 5, 0.01).name('fade takes (s)');
+    const fbm = gui.addFolder('Broom');
+    fbm.add({ r() { shop.show(); owned.delete('broom'); catcher.give(TOOLS[2].price); shop.buy(TOOLS[2]); } }, 'r').name('▶ Replay broom unlock');
+    fbm.add(T, 'bmSize', 0.1, 1.2, 0.005).name('size'); fbm.add(T, 'bmBright', 0.1, 3, 0.01).name('brightness'); fbm.add(T, 'bmTwist', -3.14, 3.14, 0.01).name('turn the head'); fbm.add(T, 'bmFlip').name('flipped end over end');
+    fbm.add(T, 'bmHandX', -0.8, 0.9, 0.01).name('hand: left/right'); fbm.add(T, 'bmHandY', -1.2, 0, 0.01).name('hand: height');
+    fbm.add(T, 'bmTilt', -1.5, 1.5, 0.01).name('tilt'); fbm.add(T, 'bmFollow', 0, 2, 0.01).name('leans toward cursor'); fbm.add(T, 'bmBob', 0, 3, 0.01).name('idle bob');
+    fbm.add(T, 'bmInTime', 0.3, 3, 0.01).name('unlock flight (s)'); fbm.add(T, 'bmSwap', 0.05, 1, 0.01).name('swap in/out (s)');
+    fbm.add(T, 'bmSpeed', 0.1, 10, 0.01).name('sweeps how fast'); fbm.add(T, 'bmDepth', 0, 1, 0.01).name('sand goes down (1 = to the floor)');
+    fbm.add(T, 'bmLighten', 0, 1, 0.01).name('swept sand lighter'); fbm.add({ r() { clearSweep(); } }, 'r').name('Bring the sand back');
+    const fbf = fbm.addFolder('Sweep feel');
+    fbf.add(T, 'bmSound', 0, 2, 0.01).name('swish volume'); fbf.add(T, 'bmSwing', 0, 3, 0.01).name('broom swings with strokes');
+    fbf.add(T, 'bmCloud', 0, 4, 0.01).name('sand cloud amount'); fbf.addColor(T, 'bmCloudCol').name('sand cloud colour');
+    fbf.add(T, 'bmCloudA', 0, 5, 0.01).name('sand cloud strength'); fbf.add(T, 'bmSettle', 0, 3, 0.01).name('settles back down');
+    fbm.add(T, 'bmRadius', 0.15, 2, 0.01).name('sweep circle size (m)'); fbm.addColor(T, 'bmRtCol').name('circle colour'); fbm.add(T, 'bmRtA', 0, 1, 0.01).name('circle strength');
     const fsf = fsc.addFolder('Snip feel');
     fsf.add(T, 'scSound', 0, 1.5, 0.01).name('snip volume'); fsf.add({ r() { audio.snip(true, T.scSound); } }, 'r').name('▶ Hear a snip');
     fsf.add(T, 'scLeaves', 0, 15, 1).name('leaves per cut'); fsf.add(T, 'scLeafSize', 0.03, 0.4, 0.005).name('leaf size');

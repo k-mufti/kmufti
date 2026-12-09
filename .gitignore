@@ -62,3 +62,5 @@ __pycache__/
 # Atlantis: the raw CC0 fish scans from Sketchfab (~400 MB). Build-time only: _lab/fish/prep_fish.py
 # shrinks them into atlantis/baked/restore/fish_*.glb, which ARE committed. Keep the originals locally.
 atlantis/_lab/fish/cc0_*.glb
+# Atlantis: raw tool models downloaded into _lab/ (prep_tool.py shrinks them into baked/restore/tool_*.glb, which ARE committed)
+atlantis/_lab/*.glb
