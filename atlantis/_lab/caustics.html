@@ -1,0 +1,399 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Caustics lab · Atlantis</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #02100f; overflow: hidden; font: 13px/1.4 -apple-system, system-ui, sans-serif; color: #cfe; }
+  canvas { display: block; }
+  #note { position: fixed; left: 14px; bottom: 12px; opacity: .7; pointer-events: none; }
+  #toast { position: fixed; left: 50%; top: 18px; transform: translateX(-50%); background: #0d3a36; padding: 8px 14px; border-radius: 6px; opacity: 0; transition: opacity .3s; }
+</style>
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"
+}}
+</script>
+</head>
+<body>
+<div id="note">Drag to look around · scroll to zoom · sliders save on their own · when it looks right, hit <b>Copy values</b> and paste them to Claude</div>
+<div id="toast"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GUI } from 'https://cdn.jsdelivr.net/npm/lil-gui@0.20.0/+esm';
+
+// ---------- tunable values (saved in localStorage) ----------
+const DEFAULTS = {
+  cell: 1.26,      // size of one net cell, metres
+  layer2: 0.7,    // second layer size, relative to the first
+  width: 0.13,     // line thickness
+  sharp: 4.3,      // line sharpness
+  speed: 0.12,      // how fast the cells wobble
+  drift: 0.08,     // how fast the two layers slide past each other
+  warp: 0.16,       // wavy distortion of the net
+  hot: 2.15,        // extra brightness where lines cross
+  bright: 1.6,     // caustic line brightness
+  base: 0.43,      // light between the lines
+  split: 0.023,    // rainbow split at line edges
+  glow: 0.23,      // soft glow around lines
+  tint: '#00854b', // water colour
+  tintAmt: 0.8,
+  hole: 0.85,       // roof hole size, metres (game coffer = 2.6)
+  spread: 2.2,     // how far the light reaches past the hole edge
+  sun: 4.6,          // sunlight strength
+  tiltX: 0.16, tiltZ: 0.07,
+  beam: 1.02,      // visible light shaft
+  fog: 0.057,
+  ambient: 0.84,
+  motes: true,
+  moteCount: 70, // how many floating specks
+};
+const KEY = 'atlantis-caustics-lab';
+const P = Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem(KEY) || '{}'));
+const save = () => localStorage.setItem(KEY, JSON.stringify(P));
+
+// ---------- renderer / scene ----------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.AgXToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const SEA = new THREE.Color('#05302c');
+scene.background = SEA.clone();
+scene.fog = new THREE.FogExp2(SEA.clone(), P.fog);
+
+const camera = new THREE.PerspectiveCamera(60, innerWidth / innerHeight, 0.1, 100);
+camera.position.set(0.5, 3.4, 9.5);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0.6, 0);
+controls.enableDamping = true;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+const hemi = new THREE.HemisphereLight(0x3a8f88, 0x0a1a14, P.ambient);
+scene.add(hemi);
+
+// ---------- small helpers ----------
+function rand(s) { let x = Math.sin(s) * 43758.5453; return x - Math.floor(x); }
+function vnoise(x, y) {
+  const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi;
+  const h = (a, b) => rand(a * 127.1 + b * 311.7);
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+  return THREE.MathUtils.lerp(THREE.MathUtils.lerp(h(xi, yi), h(xi + 1, yi), u),
+                              THREE.MathUtils.lerp(h(xi, yi + 1), h(xi + 1, yi + 1), u), v);
+}
+function speckle(base, amt, size = 256) {
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), img = g.createImageData(size, size);
+  const b = new THREE.Color(base);
+  for (let i = 0; i < size * size; i++) {
+    const x = i % size, y = (i / size) | 0;
+    const n = 1 + (Math.random() - 0.5) * amt + (vnoise(x / 20, y / 20) - 0.5) * amt;
+    img.data[i * 4] = Math.min(255, b.r * 255 * n);
+    img.data[i * 4 + 1] = Math.min(255, b.g * 255 * n);
+    img.data[i * 4 + 2] = Math.min(255, b.b * 255 * n);
+    img.data[i * 4 + 3] = 255;
+  }
+  g.putImageData(img, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+// ---------- sand floor with ripples ----------
+{
+  const g = new THREE.PlaneGeometry(30, 30, 260, 260); g.rotateX(-Math.PI / 2);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i);
+    let y = 0.035 * Math.sin(x * 2.6 + Math.sin(z * 0.55) * 2.2 + vnoise(x * .3, z * .3) * 3);
+    y += (vnoise(x * 0.25, z * 0.25) - 0.5) * 0.5 + (vnoise(x * 1.3, z * 1.3) - 0.5) * 0.06;
+    p.setY(i, y);
+  }
+  g.computeVertexNormals();
+  const tex = speckle('#b9a27c', 0.35); tex.repeat.set(10, 10);
+  const sand = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ map: tex, roughness: 0.95 }));
+  sand.receiveShadow = true; scene.add(sand);
+}
+
+// ---------- props: rocks, fallen slab, pillar stump, back wall ----------
+const stoneTex = speckle('#8d8a80', 0.45); stoneTex.repeat.set(2, 2);
+const stone = new THREE.MeshStandardMaterial({ map: stoneTex, roughness: 0.8, color: 0xb8c4bf });
+function rock(x, z, s, seed) {
+  const g = new THREE.IcosahedronGeometry(1, 4), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const k = 1 + (vnoise(v.x * 1.7 + seed, v.y * 1.7 + v.z) - 0.5) * 0.55;
+    v.multiplyScalar(k); p.setXYZ(i, v.x, v.y * 0.62, v.z);
+  }
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, stone); m.scale.setScalar(s);
+  m.position.set(x, s * 0.25, z); m.rotation.y = seed;
+  m.castShadow = m.receiveShadow = true; scene.add(m);
+}
+rock(-1.9, 0.9, 0.55, 1.3); rock(1.6, -1.4, 0.75, 4.1); rock(0.4, 1.6, 0.3, 7.7); rock(-0.8, -2.6, 0.4, 2.2);
+{
+  const slab = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.35, 1.2), stone);
+  slab.position.set(1.4, 0.18, 1.2); slab.rotation.set(0.12, -0.5, 0.18);
+  slab.castShadow = slab.receiveShadow = true; scene.add(slab);
+  const stump = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 2.2, 28), stone);
+  stump.position.set(-2.6, 1.0, -1.4); stump.castShadow = stump.receiveShadow = true; scene.add(stump);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(14, 7, 0.6), stone);
+  wall.position.set(0, 3.2, -4.6); wall.receiveShadow = true; scene.add(wall);
+  // warm lamp for contrast, like the guardian lamps in the room
+  const lamp = new THREE.PointLight(0xff9a4a, 3, 7, 1.6); lamp.position.set(-2.6, 2.4, -1.4); scene.add(lamp);
+  const flame = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffc070 }));
+  flame.position.copy(lamp.position); scene.add(flame);
+}
+
+// ---------- roof with a square hole ----------
+const ROOF_Y = 6.2;
+const roof = new THREE.Group(); scene.add(roof);
+const roofMat = new THREE.MeshStandardMaterial({ color: 0x3a4744, roughness: 0.9 });
+const skyMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(0.55, 1.0, 0.92).multiplyScalar(2.2), fog: false });
+function buildRoof() {
+  roof.clear();
+  const h = P.hole / 2, E = 12, T = 0.6;
+  const add = (x0, x1, z0, z1) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, T, z1 - z0), roofMat);
+    m.position.set((x0 + x1) / 2, ROOF_Y + T / 2, (z0 + z1) / 2); roof.add(m);
+  };
+  add(-E, -h, -E, E); add(h, E, -E, E); add(-h, h, -E, -h); add(-h, h, h, E);
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(P.hole, P.hole), skyMat);
+  sky.rotation.x = Math.PI / 2; sky.position.y = ROOF_Y + T + 0.05; roof.add(sky);
+}
+
+// ---------- caustic "cookie": rendered every frame, projected by the sun spot light ----------
+const COOKIE = 512;
+const cookieRT = new THREE.WebGLRenderTarget(COOKIE, COOKIE, { type: THREE.HalfFloatType });
+const U = {
+  uTime: { value: 0 }, uSpan: { value: 4 }, uHalf: { value: 1.3 },
+  uCell: { value: 0 }, uCell2: { value: 0 }, uWidth: { value: 0 }, uSharp: { value: 0 },
+  uSpeed: { value: 0 }, uDrift: { value: 0 }, uWarp: { value: 0 }, uHot: { value: 0 },
+  uBright: { value: 0 }, uBase: { value: 0 }, uSplit: { value: 0 }, uGlow: { value: 0 },
+  uSpread: { value: 0 }, uTint: { value: new THREE.Color() }, uTintAmt: { value: 0 },
+};
+const cookieMat = new THREE.ShaderMaterial({
+  uniforms: U,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+  fragmentShader: /* glsl */`
+    precision highp float;
+    varying vec2 vUv;
+    uniform float uTime, uSpan, uHalf, uCell, uCell2, uWidth, uSharp, uSpeed, uDrift, uWarp, uHot,
+                  uBright, uBase, uSplit, uGlow, uSpread, uTintAmt;
+    uniform vec3 uTint;
+    vec2 hash2(vec2 p){ p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+    // distance to the nearest Voronoi edge, with wobbling cell points (Inigo Quilez)
+    float vedge(vec2 x, float t){
+      vec2 n = floor(x), f = fract(x), mg, mr; float md = 8.;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 g = vec2(float(i), float(j)); vec2 o = hash2(n + g); o = .5 + .42 * sin(t + 6.2831 * o);
+        vec2 r = g + o - f; float d = dot(r, r); if (d < md) { md = d; mr = r; mg = g; }
+      }
+      md = 8.;
+      for (int j = -2; j <= 2; j++) for (int i = -2; i <= 2; i++) {
+        vec2 g = mg + vec2(float(i), float(j)); vec2 o = hash2(n + g); o = .5 + .42 * sin(t + 6.2831 * o);
+        vec2 r = g + o - f; if (dot(mr - r, mr - r) > 1e-5) md = min(md, dot(.5 * (mr + r), normalize(r - mr)));
+      }
+      return md;
+    }
+    vec2 warp(vec2 p, float t){
+      return p + uWarp * .22 * vec2(sin(p.y * 1.3 + t * .7) + .5 * sin(p.y * 2.9 - t * .4),
+                                    sin(p.x * 1.1 - t * .6) + .5 * sin(p.x * 3.1 + t * .5));
+    }
+    float line(float d){ return pow(clamp(1. - d / uWidth, 0., 1.), uSharp); }
+    // one caustic sample at world point p (metres); returns (lines, glow)
+    vec2 caustic(vec2 p){
+      float t = uTime * uSpeed, s = uTime * uDrift;
+      vec2 a = warp(p, t) / uCell + vec2(s * .21, s * .13);
+      vec2 b = mat2(.8, -.6, .6, .8) * warp(p * 1.07 + 3.1, t * 1.13) / (uCell * uCell2) - vec2(s * .15, -s * .19);
+      float d1 = vedge(a, t), d2 = vedge(b, t * 1.3 + 1.7);
+      float l1 = line(d1), l2 = line(d2);
+      float c = max(l1, l2) + uHot * 2. * l1 * l2;
+      float g = pow(clamp(1. - min(d1, d2) / (uWidth * 4.), 0., 1.), 2.);
+      return vec2(c, g);
+    }
+    void main(){
+      vec2 p = (vUv - .5) * 2. * uSpan;          // metres across the sunbeam
+      vec2 off = vec2(.7, .5) * uSplit * uCell;  // rainbow split offset
+      vec2 cG = caustic(p);
+      float r = uSplit > 0. ? caustic(p - off).x : cG.x;
+      float b = uSplit > 0. ? caustic(p + off).x : cG.x;
+      vec3 lines = vec3(r, cG.x, b) * uBright + cG.y * uGlow;
+      vec3 tint = mix(vec3(1.), uTint, uTintAmt);
+      vec3 col = (uBase + lines) * tint;
+      // only under the hole, plus a soft spill past its edges
+      vec2 q = max(abs(p) - uHalf, 0.);
+      float mask = 1. - smoothstep(0., max(uSpread, .01), length(q));
+      gl_FragColor = vec4(col * mask, 1.);
+    }`,
+});
+const cookieScene = new THREE.Scene();
+cookieScene.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cookieMat));
+const cookieCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+const SUN_DIST = 30;
+const sun = new THREE.SpotLight(0xffffff, P.sun, 0, 0.3, 0, 0);
+sun.map = cookieRT.texture;
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.02;
+sun.shadow.camera.up.set(0, 0, -1);
+scene.add(sun, sun.target);
+
+// ---------- visible light shaft + motes ----------
+const beam = new THREE.Group(); scene.add(beam);
+const beamMat = new THREE.ShaderMaterial({
+  uniforms: { uStr: { value: P.beam }, uTime: U.uTime, uCol: { value: new THREE.Color() } },
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `
+    varying vec2 vUv; uniform float uStr, uTime; uniform vec3 uCol;
+    void main(){
+      float a = smoothstep(0., .5, vUv.x) * smoothstep(1., .5, vUv.x); a *= a;
+      float fade = smoothstep(0., .4, vUv.y) * (.35 + .65 * vUv.y);
+      float streak = .6 + .4 * sin(vUv.x * 23. + uTime * .7 + sin(vUv.x * 7. - uTime * .3) * 2.);
+      gl_FragColor = vec4(uCol * a * fade * streak * uStr, 1.);
+    }`,
+});
+const sunDir = new THREE.Vector3();
+function buildBeam() {
+  beam.clear();
+  const L = ROOF_Y / -sunDir.y + 0.3;
+  for (let k = 0; k < 3; k++) {
+    const pl = new THREE.Mesh(new THREE.PlaneGeometry(P.hole + P.spread * 0.6, L), beamMat);
+    pl.position.y = -L / 2; pl.rotation.y = k * Math.PI / 3; beam.add(pl);
+  }
+  beam.position.set(0, ROOF_Y + 0.3, 0);
+  beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), sunDir);
+}
+const MOTES = 260;
+const moteGeo = new THREE.BufferGeometry();
+const motePos = new Float32Array(MOTES * 3), moteSeed = new Float32Array(MOTES), moteBase = new Float32Array(MOTES * 2);
+for (let i = 0; i < MOTES; i++) { moteSeed[i] = Math.random() * 100; motePos[i * 3 + 1] = Math.random() * ROOF_Y; }
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const motes = new THREE.Points(moteGeo, new THREE.PointsMaterial({
+  size: 0.035, color: 0xcffff4, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending,
+}));
+scene.add(motes);
+
+// ---------- apply values ----------
+function applyLight() {
+  sunDir.set(P.tiltX, -1, P.tiltZ).normalize();
+  // where the hole's centre lands on the floor, following the sun
+  const t = ROOF_Y / -sunDir.y;
+  const target = new THREE.Vector3(0, ROOF_Y, 0).addScaledVector(sunDir, t);
+  sun.target.position.copy(target);
+  sun.position.copy(target).addScaledVector(sunDir, -SUN_DIST);
+  const span = (P.hole / 2 + P.spread) * 1.45;
+  U.uSpan.value = span; U.uHalf.value = P.hole / 2;
+  sun.angle = Math.atan(span / SUN_DIST);
+  sun.shadow.camera.near = SUN_DIST - ROOF_Y - 2; sun.shadow.camera.far = SUN_DIST + 3;
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.intensity = P.sun;
+  buildRoof(); buildBeam();
+  for (let i = 0; i < MOTES; i++) {
+    moteBase[i * 2] = (rand(moteSeed[i]) - .5) * (P.hole + P.spread);
+    moteBase[i * 2 + 1] = (rand(moteSeed[i] + 9) - .5) * (P.hole + P.spread);
+  }
+}
+function applyLook() {
+  U.uCell.value = P.cell; U.uCell2.value = P.layer2; U.uWidth.value = P.width; U.uSharp.value = P.sharp;
+  U.uSpeed.value = P.speed; U.uDrift.value = P.drift; U.uWarp.value = P.warp; U.uHot.value = P.hot;
+  U.uBright.value = P.bright; U.uBase.value = P.base; U.uSplit.value = P.split; U.uGlow.value = P.glow;
+  U.uSpread.value = P.spread; U.uTint.value.set(P.tint); U.uTintAmt.value = P.tintAmt;
+  beamMat.uniforms.uStr.value = P.beam;
+  beamMat.uniforms.uCol.value.set(P.tint).lerp(new THREE.Color(1, 1, 1), 1 - P.tintAmt).multiplyScalar(0.25);
+  scene.fog.density = P.fog; hemi.intensity = P.ambient; motes.visible = P.motes;
+  moteGeo.setDrawRange(0, Math.round(P.moteCount));
+}
+applyLight(); applyLook();
+
+// ---------- sliders ----------
+const gui = new GUI({ title: 'Caustics' });
+const onLook = () => { applyLook(); save(); };
+const onLight = () => { applyLight(); applyLook(); save(); };
+const fN = gui.addFolder('The net');
+fN.add(P, 'cell', 0.2, 2.5, 0.01).name('Cell size (m)').onChange(onLook);
+fN.add(P, 'layer2', 0.3, 1.5, 0.01).name('2nd layer size').onChange(onLook);
+fN.add(P, 'width', 0.01, 0.35, 0.005).name('Line thickness').onChange(onLook);
+fN.add(P, 'sharp', 0.5, 8, 0.1).name('Line sharpness').onChange(onLook);
+fN.add(P, 'warp', 0, 2, 0.01).name('Waviness').onChange(onLook);
+fN.add(P, 'hot', 0, 3, 0.01).name('Crossing hot spots').onChange(onLook);
+const fM = gui.addFolder('Motion');
+fM.add(P, 'speed', 0, 3, 0.01).name('Wobble speed').onChange(onLook);
+fM.add(P, 'drift', 0, 2, 0.01).name('Layer slide speed').onChange(onLook);
+const fC = gui.addFolder('Colour & glow');
+fC.add(P, 'bright', 0, 8, 0.05).name('Line brightness').onChange(onLook);
+fC.add(P, 'base', 0, 1.5, 0.01).name('Light between lines').onChange(onLook);
+fC.addColor(P, 'tint').name('Water tint').onChange(onLook);
+fC.add(P, 'tintAmt', 0, 1, 0.01).name('Tint amount').onChange(onLook);
+fC.add(P, 'split', 0, 0.12, 0.001).name('Rainbow split').onChange(onLook);
+fC.add(P, 'glow', 0, 2, 0.01).name('Glow').onChange(onLook);
+const fL = gui.addFolder('Sunlight');
+fL.add(P, 'hole', 0.8, 5, 0.05).name('Roof hole size (m)').onChange(onLight);
+fL.add(P, 'spread', 0, 4, 0.05).name('Spill past the hole').onChange(onLight);
+fL.add(P, 'sun', 0, 30, 0.1).name('Sun strength').onChange(onLight);
+fL.add(P, 'tiltX', -0.6, 0.6, 0.01).name('Sun tilt (left/right)').onChange(onLight);
+fL.add(P, 'tiltZ', -0.6, 0.6, 0.01).name('Sun tilt (toward you)').onChange(onLight);
+fL.add(P, 'beam', 0, 2, 0.01).name('Light shaft').onChange(onLook);
+const fW = gui.addFolder('Water');
+fW.add(P, 'fog', 0, 0.2, 0.001).name('Murk').onChange(onLook);
+fW.add(P, 'ambient', 0, 2, 0.01).name('Ambient light').onChange(onLook);
+fW.add(P, 'motes').name('Floating specks').onChange(onLook);
+fW.add(P, 'moteCount', 0, MOTES, 1).name('How many specks').onChange(onLook);
+
+let paused = false;
+const actions = {
+  copy() {
+    const txt = JSON.stringify(P, null, 2);
+    navigator.clipboard.writeText(txt).then(() => toast('Copied, paste it to Claude'), () => { prompt('Copy these:', txt); });
+  },
+  pause() { paused = !paused; toast(paused ? 'Paused' : 'Playing'); },
+  reset() { Object.assign(P, DEFAULTS); gui.controllersRecursive().forEach(c => c.updateDisplay()); onLight(); toast('Back to defaults'); },
+};
+gui.add(actions, 'copy').name('📋 Copy values');
+gui.add(actions, 'pause').name('Pause / play');
+gui.add(actions, 'reset').name('Reset to defaults');
+
+function toast(msg) {
+  const el = document.getElementById('toast'); el.textContent = msg; el.style.opacity = 1;
+  clearTimeout(toast.t); toast.t = setTimeout(() => (el.style.opacity = 0), 1600);
+}
+
+// ---------- loop ----------
+const clock = new THREE.Clock();
+let time = 0;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  if (!paused) time += dt;
+  U.uTime.value = time;
+  renderer.setRenderTarget(cookieRT); renderer.render(cookieScene, cookieCam); renderer.setRenderTarget(null);
+  if (P.motes && !paused) {
+    for (let i = 0; i < MOTES; i++) {
+      let y = motePos[i * 3 + 1] - dt * (0.05 + 0.05 * rand(moteSeed[i] + 3));
+      if (y < 0) y += ROOF_Y;
+      motePos[i * 3 + 1] = y;
+      const k = (ROOF_Y - y) / -sunDir.y; // follow the slanted shaft
+      motePos[i * 3] = moteBase[i * 2] + sunDir.x * k + Math.sin(time * 0.4 + moteSeed[i]) * 0.15;
+      motePos[i * 3 + 2] = moteBase[i * 2 + 1] + sunDir.z * k + Math.cos(time * 0.3 + moteSeed[i]) * 0.15;
+    }
+    moteGeo.attributes.position.needsUpdate = true;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+</script>
+</body>
+</html>

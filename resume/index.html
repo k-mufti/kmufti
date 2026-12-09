@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Résumé — kmufti.com</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@1,900&family=VT323&family=Rubik+Mono+One&family=Archivo+Black&family=Fraunces:ital,wght@1,900&family=Monoton&family=Bebas+Neue&family=Permanent+Marker&family=Cinzel:wght@900&family=Bungee&family=Pacifico&family=Exo+2:ital,wght@0,700;1,800;1,900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body data-layout="poster">
+  <!-- shared art -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="puff" cx=".68" cy=".25" r=".9"><stop offset="0" stop-color="#ffe9dc"/><stop offset=".45" stop-color="#ffb6cc"/><stop offset="1" stop-color="#d48ccb"/></radialGradient>
+      <filter id="rough" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3" result="n">
+          <animate attributeName="seed" values="3;7;11" dur=".25s" calcMode="discrete" repeatCount="indefinite"/>
+        </feTurbulence>
+        <feDisplacementMap in="SourceGraphic" in2="n" scale="2.6" xChannelSelector="R" yChannelSelector="G"/>
+      </filter>
+      <symbol id="cloud" viewBox="0 0 220 100">
+        <g fill="#bf86cc"><circle cx="52" cy="66" r="30"/><circle cx="96" cy="50" r="40"/><circle cx="146" cy="58" r="34"/><circle cx="184" cy="72" r="22"/><rect x="30" y="66" width="170" height="26" rx="13"/></g>
+        <g fill="url(#puff)"><circle cx="56" cy="60" r="26"/><circle cx="100" cy="43" r="35"/><circle cx="150" cy="52" r="29"/><circle cx="186" cy="67" r="18"/><rect x="36" y="60" width="160" height="22" rx="11"/></g>
+      </symbol>
+    </defs>
+  </svg>
+  <input type="file" id="file" accept="application/pdf,.pdf" hidden />
+
+  <section class="hero" id="hero">
+    <header class="bar">
+      <span class="mark">Résumé</span>
+      <div class="inks" aria-label="Ink colours"></div>
+      <div class="switch" role="tablist" aria-label="Layout">
+        <button data-layout="poster" role="tab">Poster</button>
+        <button data-layout="zine" role="tab">Zine</button>
+        <button data-layout="proof" role="tab">Proof</button>
+        <button data-layout="duo" role="tab">Duotone</button>
+        <i class="switch-sep"></i>
+        <button data-layout="arch" role="tab">Arch</button>
+        <button data-layout="bento" role="tab">Bento</button>
+        <button data-layout="horizon" role="tab">Horizon</button>
+      </div>
+    </header>
+
+    <!-- ================= RISO: POSTER ================= -->
+    <div class="layout l-poster riso">
+      <div class="pst-top mono"><span>Nº 001</span><span>PDF → PAPER</span><span>2 INKS · 12 FPS</span></div>
+      <canvas class="ht pst-sun" data-shape="sun" data-ink="yellow" data-angle="45" data-step="9"></canvas>
+      <canvas class="ht pst-sun2 jit" data-shape="sun" data-ink="pink" data-angle="15" data-step="9"></canvas>
+      <div class="pst-type" aria-label="Résumé">
+        <span class="ink-blue">RÉSUMÉ</span>
+        <span class="ink-pink jit" aria-hidden="true">RÉSUMÉ</span>
+      </div>
+      <p class="pst-sub">your résumé, on paper,<br/>the way it deserves.</p>
+      <label class="drop riso-drop ticket" for="file">
+        <span class="tk-stub mono">ADMIT<br/>ONE<br/><b>PDF</b></span>
+        <span class="tk-main"><span class="drop-s">Drop your résumé here</span><span class="mono tk-small">or click to choose · stays on your device</span></span>
+        <span class="tk-btn mono">UPLOAD →</span>
+      </label>
+    </div>
+
+    <!-- ================= RISO: ZINE ================= -->
+    <div class="layout l-zine riso">
+      <span class="zn-issue mono">THE RÉSUMÉ ZINE · ISSUE 01 · FREE</span>
+      <figure class="zn-photo">
+        <canvas class="ht" data-shape="column" data-ink="blue" data-angle="15" data-step="6"></canvas>
+        <canvas class="ht zn-pinkplate jit" data-shape="column" data-ink="pink" data-angle="75" data-step="6"></canvas>
+        <i class="tape t1"></i><i class="tape t2"></i>
+        <figcaption class="mono">fig. 1 — a pedestal</figcaption>
+      </figure>
+      <canvas class="ht zn-sun" data-shape="sun" data-ink="pink" data-angle="45" data-step="8"></canvas>
+      <div class="zn-words">
+        <span class="w w1">your</span>
+        <span class="w w2">résumé</span>
+        <span class="w w3">deserves</span>
+        <span class="w w4">paper.</span>
+      </div>
+      <label class="drop riso-drop zn-note" for="file">
+        <i class="tape t3"></i>
+        <span class="mono zn-cut">✂ - - - - - - - - - - - - - - - - - -</span>
+        <span class="drop-s">paste your résumé here</span>
+        <span class="mono zn-small">PDF · drop it on the page or click</span>
+      </label>
+      <svg class="zn-arrow boil" viewBox="0 0 200 120" aria-hidden="true"><path d="M10 20 C 60 0, 120 10, 140 60 S 150 100, 120 104 M120 104 l12 -16 M120 104 l18 6" /></svg>
+      <svg class="zn-squiggle boil" viewBox="0 0 300 40" aria-hidden="true"><path d="M5 25 q 15 -20 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0 t 30 0" /></svg>
+    </div>
+
+    <!-- ================= RISO: PROOF ================= -->
+    <div class="layout l-proof riso">
+      <svg class="crop tl" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop tr" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop bl" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop br" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg>
+      <svg class="regmark r-top" viewBox="0 0 40 40"><g class="rm-blue"><circle cx="20" cy="20" r="9"/><path d="M20 2V38M2 20H38"/></g><g class="rm-pink jit"><circle cx="20" cy="20" r="9"/><path d="M20 2V38M2 20H38"/></g></svg>
+      <svg class="regmark r-bot" viewBox="0 0 40 40"><g class="rm-blue"><circle cx="20" cy="20" r="9"/><path d="M20 2V38M2 20H38"/></g><g class="rm-pink jit"><circle cx="20" cy="20" r="9"/><path d="M20 2V38M2 20H38"/></g></svg>
+      <div class="pf-slug mono"><span>RÉSUMÉ — PROOF 1 OF 2</span><span>FLUO PINK 806 + BLUE 286</span><span>OK TO PRINT? ______</span></div>
+      <div class="pf-art">
+        <canvas class="ht pf-blob" data-shape="blob" data-ink="blue" data-angle="45" data-step="8"></canvas>
+        <i class="ov ov-pink"></i><i class="ov ov-blue"></i><i class="ov ov-yellow"></i>
+      </div>
+      <h2 class="pf-title"><span class="ink-blue">Résumé</span><span class="ink-pink jit" aria-hidden="true">Résumé</span></h2>
+      <p class="pf-sub mono">Drop in a PDF. We'll pull a proof of it on paper.</p>
+      <label class="drop riso-drop pf-drop" for="file">
+        <svg class="crop tl" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop tr" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop bl" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg><svg class="crop br" viewBox="0 0 40 40"><path d="M0 14H10M14 0V10" /></svg>
+        <span class="mono pf-place">PLACE PDF WITHIN MARKS</span>
+        <span class="drop-s">Drop your résumé here or click to upload</span>
+      </label>
+      <div class="pf-bars"><i style="--c:var(--r-pink)"></i><i style="--c:var(--r-blue)"></i><i style="--c:var(--r-yellow)"></i><i class="op" style="--c:var(--r-pink);--d:var(--r-blue)"></i><i class="op" style="--c:var(--r-yellow);--d:var(--r-pink)"></i><i style="--c:var(--r-pink);opacity:.5"></i><i style="--c:var(--r-blue);opacity:.5"></i><i style="--c:var(--r-blue);opacity:.25"></i></div>
+    </div>
+
+    <!-- ================= RISO: DUOTONE ================= -->
+    <div class="layout l-duo">
+      <canvas class="caustic" data-duo="1"></canvas>
+      <div class="duo-type" aria-label="Résumé"><span class="ink-pink jit" aria-hidden="true">RÉSUMÉ</span><span class="paper">RÉSUMÉ</span></div>
+      <label class="drop riso-drop duo-card" for="file">
+        <span class="drop-s">Drop your résumé here or click to upload</span>
+        <span class="duo-btn mono">UPLOAD</span>
+      </label>
+      <div class="duo-speed mono">
+        <label>SPEED <input type="range" id="duoSpeed" min="0" max="3" step="0.05" value="1"><output>1.0×</output></label>
+        <label>SOFT <input type="range" id="duoSoft" min="0" max="1" step="0.01" value="0"><output>0%</output></label>
+      </div>
+    </div>
+
+    <!-- ================= 1. ARCH ================= -->
+    <div class="layout l-arch">
+      <div class="arch-copy">
+        <h1>Your résumé,<br/>on a pedestal</h1>
+        <p>Drop in a PDF and see it the way it deserves to be seen.</p>
+        <div class="plinth">
+          <div class="col" style="--w:34px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+          <label class="drop" for="file">
+            <canvas class="caustic"></canvas>
+            <span class="drop-in">
+              <svg class="drop-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5 12 11l2.5 2.5"/></svg>
+              <span class="drop-s">Drop your résumé here or click to upload</span>
+              <span class="drop-btn">Upload</span>
+            </span>
+          </label>
+          <div class="col" style="--w:34px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+        </div>
+      </div>
+      <div class="arch-window">
+        <div class="aw-sky"><i class="aw-sun"></i></div>
+        <svg class="cloud c1"><use href="#cloud"/></svg>
+        <svg class="cloud c2"><use href="#cloud"/></svg>
+        <svg class="cloud c3"><use href="#cloud"/></svg>
+        <i class="aw-hills"></i>
+        <canvas class="caustic aw-pool" data-persp="1"></canvas>
+        <div class="col aw-col l" style="--w:46px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+        <div class="col aw-col r" style="--w:46px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+      </div>
+    </div>
+
+    <!-- ================= 2. BENTO ================= -->
+    <div class="layout l-bento">
+      <div class="bento">
+        <div class="tile t-title">
+          <span class="eyebrow">PDF → paper</span>
+          <h1>Your résumé,<br/>on a pedestal</h1>
+          <p>Drop in a PDF and see it the way it deserves to be seen.</p>
+        </div>
+        <div class="tile t-clouds">
+          <svg class="cloud c1"><use href="#cloud"/></svg>
+          <svg class="cloud c2"><use href="#cloud"/></svg>
+          <span class="tile-label">golden hour</span>
+        </div>
+        <div class="tile t-column">
+          <div class="col" style="--w:64px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+          <span class="tile-label">travertine</span>
+        </div>
+        <div class="tile t-pool">
+          <canvas class="caustic"></canvas>
+          <span class="tile-label">poolside</span>
+        </div>
+        <label class="tile t-upload drop" for="file">
+          <span class="drop-in">
+            <svg class="drop-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5 12 11l2.5 2.5"/></svg>
+            <span class="drop-s">Drop your résumé here or click to upload</span>
+            <span class="drop-btn">Upload</span>
+          </span>
+        </label>
+        <div class="tile t-sun"><i class="sun"></i></div>
+        <div class="tile t-info">
+          <b>Stays with you</b>
+          <span>Your PDF is read right here in the browser. Nothing is uploaded anywhere.</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ================= 3. HORIZON ================= -->
+    <div class="layout l-horizon">
+      <div class="hz-sky">
+        <svg class="cloud c1"><use href="#cloud"/></svg>
+        <svg class="cloud c2"><use href="#cloud"/></svg>
+        <svg class="cloud c3"><use href="#cloud"/></svg>
+        <i class="hz-sun"></i>
+      </div>
+      <div class="hz-title">
+        <h1>Your résumé, on a pedestal</h1>
+        <h1 class="mirror" aria-hidden="true">Your résumé, on a pedestal</h1>
+      </div>
+      <div class="hz-water">
+        <canvas class="caustic" data-persp="1"></canvas>
+        <label class="drop hz-drop" for="file">
+          <span class="drop-in">
+            <svg class="drop-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 17v-6"/><path d="M9.5 13.5 12 11l2.5 2.5"/></svg>
+            <span class="drop-s">Drop your résumé here or click to upload</span>
+            <span class="drop-btn">Upload</span>
+          </span>
+        </label>
+      </div>
+      <div class="col hz-col l" style="--w:120px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+      <div class="col hz-col r" style="--w:120px"><i class="cap"></i><i class="shaft"></i><i class="base"></i></div>
+    </div>
+
+    <div class="noise" aria-hidden="true"><i class="n-paper"></i><i class="n-halftone"></i><i class="n-coarse"></i><i class="n-fine"></i><i class="n-dust"></i><i class="n-dust dark"></i></div>
+  </section>
+
+  <section class="hall" id="hall" hidden>
+    <div class="frieze" aria-hidden="true"></div>
+    <div class="hall-in">
+      <div class="pages" id="pages"></div>
+      <div class="placard">
+        <div class="placard-name" id="fname"></div>
+        <button class="again" id="again">upload another</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+  <script type="module" src="main.js"></script>
+</body>
+</html>

@@ -51,7 +51,7 @@ def add_moss(m, amount=1.0, wet=1.0, tufts=1.0):
     # wet: glossy stone, speckled sparkle where the moss is thin
     rr = mr(mth('ADD', mth('MULTIPLY', cover, 0.6), mth('MULTIPLY', fine, 0.4)), 0.1, 0.9, 0.12 + 0.2 * (1 - wet), 0.7)
     L.new(rr, b.inputs['Roughness'])
-    hb = nt.nodes.new('ShaderNodeBump'); hb.inputs['Strength'].default_value = 1.0; hb.inputs['Distance'].default_value = 0.06
+    hb = nt.nodes.new('ShaderNodeBump'); hb.inputs['Strength'].default_value = 0.3; hb.inputs['Distance'].default_value = 0.06
     L.new(mth('ADD', mth('ADD', mth('MULTIPLY', cover, 0.7), mth('MULTIPLY', fine, 0.6)), mth('MULTIPLY', dmask, 0.5)), hb.inputs['Height'])
     old = b.inputs['Normal'].links[0].from_socket if b.inputs['Normal'].links else None
     if old: L.new(old, hb.inputs['Normal'])
@@ -62,14 +62,30 @@ def add_moss(m, amount=1.0, wet=1.0, tufts=1.0):
 K = dict(grime=0.35, silt=0.0, algae=0.0, streaks=0.3)
 # restored: calm cut sandstone, a little moss left in the corners (the grime lives in the DIRT layer below)
 WARM = (0.78, 0.8, 0.72)
-M_P = add_moss(stone('pier2', 'old_sandstone_02', 3.2, (0.7, 0.72, 0.64), bump=1.2, **K), 0.12, tufts=0)
-M_A = add_moss(stone('altar2', 'large_sandstone_blocks_01', 2.2, (0.66, 0.66, 0.58), bump=1.2, **K), 0.06, tufts=0)
-M_W = add_moss(stone('wall2', 'large_sandstone_blocks_01', 4.2, (0.62, 0.66, 0.6), bump=1.2, **K), 0.16, tufts=0)
-M_C = add_moss(stone('ceil2', 'old_sandstone_02', 3.0, (0.55, 0.58, 0.52), bump=1.0, **K), 0.12, tufts=0)
-M_F = add_moss(stone('floor2', 'seaworn_stone_tiles', 3.2, (0.7, 0.72, 0.66), bump=1.0, **K), 0.08, tufts=0)
-M_D = add_moss(stone('dais2', 'old_sandstone_02', 2.4, (0.72, 0.72, 0.64), bump=1.2, **K), 0.06, tufts=0)
-M_R = add_moss(stone('rubble2', 'lichen_rock', 2.0, (0.5, 0.56, 0.5), bump=1.4, **K), 0.25, tufts=0.4)
+M_P = add_moss(stone('pier2', 'old_sandstone_02', 4.6, (0.7, 0.72, 0.64), bump=0.35, **K), 0.12, tufts=0)
+M_A = add_moss(stone('altar2', 'large_sandstone_blocks_01', 3.0, (0.66, 0.66, 0.58), bump=0.35, **K), 0.06, tufts=0)
+M_W = add_moss(stone('wall2', 'large_sandstone_blocks_01', 5.6, (0.62, 0.66, 0.6), bump=0.35, **K), 0.16, tufts=0)
+M_C = add_moss(stone('ceil2', 'old_sandstone_02', 4.4, (0.55, 0.58, 0.52), bump=0.3, **K), 0.12, tufts=0)
+M_F = add_moss(stone('floor2', 'seaworn_stone_tiles', 4.4, (0.7, 0.72, 0.66), bump=0.3, **K), 0.08, tufts=0)
+M_D = add_moss(stone('dais2', 'old_sandstone_02', 3.6, (0.72, 0.72, 0.64), bump=0.35, **K), 0.06, tufts=0)
+M_R = add_moss(stone('rubble2', 'lichen_rock', 2.6, (0.5, 0.56, 0.5), bump=0.5, **K), 0.25, tufts=0)
 for m in (M_P, M_W, M_C, M_F, M_D, M_R): m['tex'] = m.get('tex'); m['tscale'] = m.get('tscale', 1.0)
+import numpy as _np
+_AVG = {}
+def calm(m, k):
+    nt = m.node_tree
+    for n in list(nt.nodes):
+        if n.type == 'TEX_IMAGE' and n.image and 'Diffuse' in n.image.name:
+            im = n.image
+            if im.name not in _AVG:
+                px = _np.empty(len(im.pixels), _np.float32); im.pixels.foreach_get(px)
+                _AVG[im.name] = tuple(float(v) for v in px.reshape(-1, 4)[::97, :3].mean(0))
+            mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.inputs['Factor'].default_value = k
+            mx.inputs['B'].default_value = (*_AVG[im.name], 1)
+            for l in list(n.outputs['Color'].links):
+                to = l.to_socket; nt.links.remove(l); nt.links.new(mx.outputs['Result'], to)
+            nt.links.new(n.outputs['Color'], mx.inputs['A'])
+for m, k in ((M_P, 0.45), (M_A, 0.35), (M_W, 0.4), (M_C, 0.45), (M_F, 0.5), (M_D, 0.45), (M_R, 0.3)): calm(m, k)
 
 # ---------------------------------------------------------------- layout (y = into the frame, z = up)
 FLOOR = 0.84                  # the hall floor, at the top of the three steps
@@ -214,9 +230,14 @@ def leaf(p, dirv, ln, w, col):
         a0, a1_ = pts[i] - side * w * ws[i], pts[i] + side * w * ws[i]
         b0, b1 = pts[i + 1] - side * w * ws[i + 1], pts[i + 1] + side * w * ws[i + 1]
         quad(a0, a1_, b1, b0, col)
+    return pts
+# every vine's stem written down as it's made, so the game knows exactly where each vine runs
+# (saved as vines.json by vines_json(); the game uses it to snip them)
+VINES = []
 def vine(top, length, out_dir, sway=0.25):
     col = GREENS[rnd.randrange(len(GREENS))]; k = 1.7 + rnd.random() * 0.9; col = tuple(c * k for c in col)
     n = int(length / 0.11); p = Vector(top); ph = rnd.random() * 6.28
+    vi = len(VINES); VINES.append({'out': out_dir.copy(), 'stem': [p.copy()]})
     for i in range(n):
         t = i / n
         q = p + Vector((math.sin(t * 5 + ph) * 0.02, math.cos(t * 4 + ph) * 0.02, -0.11)) + out_dir * 0.004
@@ -227,6 +248,7 @@ def vine(top, length, out_dir, sway=0.25):
                 d = (out_dir * 0.8 + Vector((math.cos(ang), math.sin(ang), 0.0)) * 0.6 * sgn + Vector((0, 0, rnd.uniform(-0.2, 0.5)))).normalized()
                 leaf(p, d, rnd.uniform(0.2, 0.42) * (0.6 + 0.6 * (1 - t)), rnd.uniform(0.04, 0.08), col)
         p = q
+        VINES[vi]['stem'].append(p.copy())
 def blade_tuft(c, count, hmax, col_base=None):
     for _ in range(count):
         a, d = rnd.random() * 6.28, math.sqrt(rnd.random()) * 0.4
@@ -246,17 +268,19 @@ def drape(px, py, w, z0, z1, face, count):
             sx = 1 if face == '+x' else -1; x = px + sx * (w / 2 + 0.06); y = py + rnd.uniform(-w / 2, w / 2); od = Vector((sx, 0, 0))
         else:
             sy = 1 if face == '+y' else -1; y = py + sy * (w / 2 + 0.06); x = px + rnd.uniform(-w / 2, w / 2); od = Vector((0, sy, 0))
-        top = rnd.uniform(z0, z1); vine((x, y, top), rnd.uniform(1.2, top - 0.2), od)
-drape(-4.1, -7.2, 3.1, 3.0, 7.5, '+x', 34); drape(-4.1, -7.2, 3.1, 2.5, 6.0, '-y', 20)
-drape(-3.0, 1.6, 2.5, 3.0, 7.0, '+x', 30); drape(-3.0, 1.6, 2.5, 2.5, 6.0, '-y', 16)
-drape(3.3, 3.4, 1.7, 2.5, 6.5, '-x', 22); drape(5.4, 6.4, 1.8, 2.5, 6.0, '-x', 18)
-drape(4.9, -5.2, 2.6, 2.5, 7.0, '-x', 26); drape(4.9, -5.2, 2.6, 2.0, 5.5, '-y', 14)
-drape(-4.6, 6.0, 1.7, 2.0, 6.0, '+x', 12)
+        top = rnd.uniform(z0, z1); vine((x, y, top), rnd.uniform(0.8, min(2.6, top - 1.0)), od)
+drape(-4.1, -7.2, 3.1, 5.6, 7.3, '+x', 7); drape(-4.1, -7.2, 3.1, 5.0, 6.8, '-y', 3)
+drape(-3.0, 1.6, 2.5, 5.4, 7.0, '+x', 6); drape(-3.0, 1.6, 2.5, 5.0, 6.6, '-y', 3)
+drape(3.3, 3.4, 1.7, 5.0, 6.5, '-x', 4); drape(5.4, 6.4, 1.8, 5.0, 6.0, '-x', 3)
+drape(4.9, -5.2, 2.6, 5.4, 7.0, '-x', 6); drape(4.9, -5.2, 2.6, 5.0, 6.4, '-y', 3)
 for c in [(-3.8, -4.2, 0.0), (-2.4, 1.0, FLOOR), (2.4, 2.6, FLOOR), (4.2, 5.6, FLOOR), (-3.6, 5.2, FLOOR), (4.4, -2.0, 0.0),
           (1.4, 6.6, FLOOR), (-1.2, 6.8, FLOOR), (6.2, 2.0, FLOOR), (-6.4, 3.4, FLOOR)]:
-    blade_tuft(c, 24, 1.6)
+    blade_tuft(c, 10, 1.2)
 bm.to_mesh(me); bm.free()
 obj('plants', me, leaf_m)
+def vines_json():   # three.js coordinates (y up) in whole millimetres: 'o' = the way the vine's wall faces, 's' = its stem, top down
+    mm = lambda v: [round(v[0] * 1000), round(v[2] * 1000), round(-v[1] * 1000)]
+    return {'vines': [{'o': [round(v['out'].x, 3), round(-v['out'].y, 3)], 's': [c for q in v['stem'] for c in mm(q)]} for v in VINES]}
 
 # ---------------------------------------------------------------- fish
 fish_m = bpy.data.materials.new('fish'); fish_m.use_nodes = True
@@ -297,7 +321,7 @@ pv.inputs['Anisotropy'].default_value = 0.65; pv.inputs['Absorption Color'].defa
 nt.links.new(pv.outputs[0], nt.nodes['Material Output'].inputs['Volume'])
 obj('water', me, wm, (0, 0, (H + 0.6) / 2 - 0.3))
 # sunlight from the surface: a narrow sun through the open coffers, rippled by a caustic gobo
-sd = bpy.data.lights.new('sun', 'SUN'); sd.energy = float(os.environ.get('SUN', '30')); sd.color = (0.75, 0.95, 1.0); sd.angle = math.radians(1.2)
+sd = bpy.data.lights.new('sun', 'SUN'); sd.energy = float(os.environ.get('SUN', '30')); sd.color = (1.0, 0.95, 0.82); sd.angle = math.radians(0.6)
 sun = bpy.data.objects.new('sun', sd); COL.objects.link(sun)
 SUN_DIR = Vector((0.18, -0.22, -1)).normalized()
 sun.rotation_euler = SUN_DIR.to_track_quat('-Z', 'Y').to_euler()
@@ -307,11 +331,11 @@ for loc, aim, e, size in [((DX, YB + 3.2, 3.0), (DX, YB - 4, 1.5), 6, 2.0), ((HW
     o = bpy.data.objects.new('fill', l); COL.objects.link(o); o.location = loc
     o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
 
-for loc, aim, e, size, col in [((0, -15, 6.0), (0, 2, 1.5), float(os.environ.get('FILL', '70')), 10.0, (0.35, 0.75, 0.55)),
+for loc, aim, e, size, col in [((0, -15, 6.0), (0, 2, 1.5), float(os.environ.get('FILL', '110')), 10.0, (0.35, 0.75, 0.55)),
                                 ((0, 2, H - 0.3), (0, 2, 0), 60, 9.0, (0.3, 0.7, 0.6)),
                                 ((1.2, -3.2, 2.6), (-4.0, -4.5, 3.2), 170, 1.2, (1.0, 0.66, 0.34)),     # firelight raking the left pillars
                                 ((-0.8, -3.0, 2.6), (4.6, -3.6, 3.0), 70, 1.2, (1.0, 0.66, 0.34)),
-                                ((3.0, 3.0, 1.2), (-3.0, 1.6, 3.5), 120, 3.0, (0.45, 0.85, 0.8))]:     # bounce off the sunlit floor
+                                ((3.0, 3.0, 1.2), (-3.0, 1.6, 3.5), 220, 3.0, (0.6, 0.85, 0.75)), ((-2.5, 2.0, 1.2), (3.0, 1.0, 3.5), 140, 3.0, (0.6, 0.85, 0.75))]:     # bounce off the sunlit floor
     l = bpy.data.lights.new('lift', 'AREA'); l.energy = e; l.color = col; l.size = size
     o = bpy.data.objects.new('lift', l); COL.objects.link(o); o.location = loc; o.visible_volume_scatter = False
     o.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat('-Z', 'Y').to_euler()
@@ -364,6 +388,7 @@ def add_dirt(m):
     sep = nt.nodes.new('ShaderNodeSeparateXYZ'); L.new(geo.outputs['Normal'], sep.inputs[0])
     big = noise(0.7, 5); mid = noise(3.2, 7); fine = noise(26.0, 6, 0.7)
     # murk: everything dimmed and drowned in a grey-green film
+    base = mix(base, (0.3, 0.29, 0.24), 0.65)                     # under the silt the stone's pattern is lost
     col = mix(base, (0.36, 0.4, 0.3), 1.0, 'MULTIPLY')
     col = mix(col, (0.07, 0.08, 0.055), 0.55)
     # slime: dark olive patches, blotchy and soft
@@ -371,12 +396,14 @@ def add_dirt(m):
     col = mix(col, (0.02, 0.03, 0.012), mth('MULTIPLY', sl, 0.92))
     # silt: thick pale sediment on anything facing up, drifts thinning down the sides
     up = mr(sep.outputs['Z'], -0.1, 0.85)
-    silt = mr(mth('ADD', mth('MULTIPLY', up, 0.8), mth('MULTIPLY', mth('SUBTRACT', mid, 0.5), 0.6)), 0.35, 0.75)
-    col = mix(col, mix((0.13, 0.12, 0.085), (0.2, 0.18, 0.13), fine), silt)
+    ao = nt.nodes.new('ShaderNodeAmbientOcclusion'); ao.inputs['Distance'].default_value = 1.2; ao.only_local = False
+    nook = mr(ao.outputs['AO'], 0.85, 0.35)                       # silt piles into corners and against walls
+    silt = mr(mth('ADD', mth('ADD', mth('MULTIPLY', up, 0.8), mth('MULTIPLY', mth('SUBTRACT', big, 0.5), 0.7)), mth('MULTIPLY', nook, 0.45)), 0.35, 0.8)
+    col = mix(col, mix((0.11, 0.105, 0.08), (0.16, 0.15, 0.11), mid), silt)
     # crust: pale barnacle specks
     vo = nt.nodes.new('ShaderNodeTexVoronoi'); vo.inputs['Scale'].default_value = 14.0; L.new(geo.outputs['Position'], vo.inputs['Vector'])
     sp = mth('MULTIPLY', mr(vo.outputs['Distance'], 0.22, 0.08), mr(noise(2.2, 3), 0.55, 0.75))
-    col = mix(col, (0.34, 0.34, 0.3), mth('MULTIPLY', sp, 0.8))
+    col = mix(col, (0.2, 0.2, 0.17), mth('MULTIPLY', sp, 0.0))   # crust specks: off (read as leopard print)
     # dark run-off streaks down the walls
     st = noise(1.6, 4, stretch=(3.0, 3.0, 0.15))
     col = mix(col, mix(col, (0.4, 0.4, 0.35), 1.0, 'MULTIPLY'), mth('MULTIPLY', mr(st, 0.48, 0.66), mth('SUBTRACT', 1.0, up)))

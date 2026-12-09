@@ -55,3 +55,10 @@ bust/model/head.glb
 
 # Human check: the key that signs its cookies (only when run locally)
 human/data/
+
+# Python bytecode
+__pycache__/
+
+# Atlantis: the raw CC0 fish scans from Sketchfab (~400 MB). Build-time only: _lab/fish/prep_fish.py
+# shrinks them into atlantis/baked/restore/fish_*.glb, which ARE committed. Keep the originals locally.
+atlantis/_lab/fish/cc0_*.glb

@@ -1,148 +1,201 @@
 {
- "version": 1796607426,
+ "version": 1796764241,
  "groups": {
   "ground": {
-   "file": "hall_ground.jpg",
-   "scale": 0.05114627629518509,
+   "file": "hall_ground.webp",
+   "scale": 0.9743898510932922,
    "dirty": {
-    "file": "dirty_ground.jpg",
-    "scale": 0.11232588440179825
+    "file": "dirty_ground.webp",
+    "scale": 0.9892142415046692
    }
   },
   "walls": {
-   "file": "hall_walls.jpg",
-   "scale": 0.22916898131370544,
+   "file": "hall_walls.webp",
+   "scale": 0.5169933438301086,
    "dirty": {
-    "file": "dirty_walls.jpg",
-    "scale": 0.09661483019590378
+    "file": "dirty_walls.webp",
+    "scale": 0.5493735074996948
+   }
+  },
+  "plants": {
+   "file": "hall_plants.webp",
+   "scale": 0.9449898600578308,
+   "dirty": {
+    "file": "dirty_plants.webp",
+    "scale": 0.4324435591697693
    }
   },
   "stone": {
-   "file": "hall_stone.jpg",
-   "scale": 0.3248561918735504,
+   "file": "hall_stone.webp",
+   "scale": 0.8764114379882812,
    "dirty": {
-    "file": "dirty_stone.jpg",
-    "scale": 0.7684570550918579
+    "file": "dirty_stone.webp",
+    "scale": 0.07241873443126678
    }
   },
   "ceil": {
-   "file": "hall_ceil.jpg",
-   "scale": 0.5326913595199585,
+   "file": "hall_ceil.webp",
+   "scale": 0.17463098466396332,
    "dirty": {
-    "file": "dirty_ceil.jpg",
-    "scale": 1.098971962928772
+    "file": "dirty_ceil.webp",
+    "scale": 0.20426040887832642
    }
   },
   "props": {
-   "file": "hall_props.jpg",
-   "scale": 0.6061199903488159,
+   "file": "hall_props.webp",
+   "scale": 1.9400745630264282,
    "dirty": {
-    "file": "dirty_props.jpg",
-    "scale": 1.2899219989776611
+    "file": "dirty_props.webp",
+    "scale": 0.8516288995742798
    }
   }
  },
+ "enc": "sqrt",
  "detail": {
   "seaworn_stone_tiles": {
-   "file": "detail_seaworn_stone_tiles.jpg"
+   "file": "detail_seaworn_stone_tiles.webp"
+  },
+  "coast_sand_01": {
+   "file": "detail_coast_sand_01.webp"
   },
   "large_sandstone_blocks_01": {
-   "file": "detail_large_sandstone_blocks_01.jpg"
+   "file": "detail_large_sandstone_blocks_01.webp"
+  },
+  "rock_wall_10": {
+   "file": "detail_rock_wall_10.webp"
   },
   "old_sandstone_02": {
-   "file": "detail_old_sandstone_02.jpg"
-  },
-  "lichen_rock": {
-   "file": "detail_lichen_rock.jpg"
+   "file": "detail_old_sandstone_02.webp"
   }
  },
- "lamps": [],
+ "lamps": [
+  {
+   "pos": [
+    -6.3,
+    3.84,
+    2.15
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  },
+  {
+   "pos": [
+    -6.3,
+    3.84,
+    -2.85
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  },
+  {
+   "pos": [
+    -6.3,
+    3.84,
+    -7.6499999999999995
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  },
+  {
+   "pos": [
+    6.3,
+    3.84,
+    2.15
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  },
+  {
+   "pos": [
+    6.3,
+    3.84,
+    -2.85
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  },
+  {
+   "pos": [
+    6.3,
+    3.84,
+    -7.6499999999999995
+   ],
+   "color": [
+    1.0,
+    0.62,
+    0.3
+   ]
+  }
+ ],
  "scene": {
   "cam": [
    0.15,
-   2.15,
+   1.7,
    13.0
   ],
   "look": [
-   0.3,
-   3.25,
+   0.2,
+   4.4,
    -4.0
   ],
-  "fov": 42.914599688211396,
+  "fov": 45.856238841297994,
   "fire": [
    0.0,
-   2.119999885559082,
-   1.600000023841858
+   0.89,
+   -4.4
+  ],
+  "noFire": true,
+  "door": [
+   0.0,
+   3.69,
+   -11.4
   ],
   "sun": [
-   0.1731409728527069,
-   -0.9618942737579346,
-   0.21161673963069916
+   0.057374902069568634,
+   -0.95624840259552,
+   0.28687453269958496
   ],
-  "ceiling": 7.4,
+  "ceiling": 9.200000000000001,
   "floor": 0.84,
   "holes": [
    [
-    0.15000000000000036,
-    7.4,
-    1.1500000000000004
+    -2.5999999999999996,
+    9.3,
+    -0.9000000000000015
    ],
    [
-    1.8500000000000005,
-    7.4,
-    1.1500000000000004
+    5.2,
+    9.3,
+    1.7
    ],
    [
-    0.15000000000000036,
-    7.4,
-    -0.5499999999999989
+    2.6000000000000005,
+    9.3,
+    -8.700000000000003
    ],
    [
-    1.8500000000000005,
-    7.4,
-    -0.5499999999999989
-   ],
-   [
-    1.8500000000000005,
-    7.4,
-    -2.2499999999999982
-   ],
-   [
-    3.55,
-    7.4,
-    -0.5499999999999989
-   ],
-   [
-    0.15000000000000036,
-    7.4,
-    -3.9499999999999993
-   ],
-   [
-    3.55,
-    7.4,
-    -3.9499999999999993
-   ],
-   [
-    -1.5499999999999998,
-    7.4,
-    -2.2499999999999982
-   ],
-   [
-    1.8500000000000005,
-    7.4,
-    -5.649999999999999
-   ],
-   [
-    3.55,
-    7.4,
-    2.8500000000000014
-   ],
-   [
-    -1.5499999999999998,
-    7.4,
-    1.1500000000000004
+    2.220446049250313e-16,
+    9.3,
+    -3.499999999999999
    ]
   ],
-  "cell": 1.25
+  "cell": 2.6,
+  "hole": 2.6,
+  "liveLamps": true
  }
 }

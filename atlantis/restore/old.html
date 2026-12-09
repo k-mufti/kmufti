@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Atlantis: Restore (prototype) — kmufti.com</title>
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400&family=Inter+Tight:wght@200;300&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="../style.css?v=7" />
+  <link rel="stylesheet" href="restore.css?v=5" />
+  <script type="importmap">
+  {"imports":{
+    "three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js",
+    "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/",
+    "three-mesh-bvh":"https://cdn.jsdelivr.net/npm/three-mesh-bvh@0.8.3/build/index.module.js"
+  }}
+  </script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <header class="hud tl">
+    <a class="brand" href="../../">kmufti.com</a>
+    <div class="label">[ ATLANTIS ] <span class="dim">RESTORE · PROTOTYPE</span></div>
+    <nav class="modes label"><a href="../?hall">ECHO</a> <span class="dim">/</span> <a class="on" href="./">RESTORE</a></nav>
+  </header>
+
+  <aside class="hud tr">
+    <div class="dotgrid"></div>
+    <div class="vert">ROOM I · THE SHRINE · <span id="clock">00:00</span></div>
+  </aside>
+
+  <section class="hud bl">
+    <div class="big"><span id="pct">0</span><small>%</small></div>
+    <div class="label">RESTORED</div>
+  </section>
+
+  <section class="hud br">
+    <div class="label">[ BRUSH ] <span id="bstate" class="acc">READY</span></div>
+    <div class="meter"><span id="meter"></span></div>
+    <div class="dim">HOLD CLICK · SCRUB</div>
+  </section>
+
+  <div id="toast" class="label"></div>
+
+  <div id="opring" hidden>
+    <svg id="opsvg"><circle id="opcirc" fill="none" stroke-linecap="round" /></svg>
+    <div id="optext"><div class="label">Throw your trident</div><div class="sub">click the fish</div></div>
+  </div>
+
+  <div id="intro" class="overlay">
+    <div class="box">
+      <div class="label dim">ROOM I · THE SHRINE</div>
+      <h1>Atlantis<span>: Restore</span></h1>
+      <p>The shrine has been underwater for nine thousand years. It's buried in silt and slime. Scrub it back to what it was.</p>
+      <div id="load" class="label dim">LOADING <span id="loadpct">0</span>%</div>
+      <button id="dive" disabled><span class="fill"></span><span class="txt">Dive in</span></button>
+      <button id="goalbtn" class="btn">What I was going for</button>
+      <ul class="keys dim">
+        <li><b>Hold click</b> + drag to scrub</li>
+        <li><b>Space</b> hold to see the before</li>
+      </ul>
+    </div>
+  </div>
+
+  <div id="goal" class="overlay" hidden>
+    <figure>
+      <img src="goal.webp" alt="A drowned shrine: a fire burning on an altar at the top of three steps, mossy pillars, sunlight falling through a coffered ceiling, fish overhead" />
+      <figcaption class="label dim">What I was going for · click anywhere to close</figcaption>
+    </figure>
+  </div>
+
+  <div id="done" class="overlay" hidden>
+    <div class="box">
+      <div class="label dim">ROOM I · RESTORED</div>
+      <h1>The Shrine<span> lives</span></h1>
+      <p id="donetxt"></p>
+      <div class="row">
+        <button id="compare" class="btn">Hold: before</button>
+        <button id="stay" class="btn">Look around</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="restore_v8.js?v=1"></script>
+</body>
+</html>

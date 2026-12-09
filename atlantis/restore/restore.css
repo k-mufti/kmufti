@@ -1,10 +1,10 @@
-body { cursor: none; }
+body { cursor: crosshair; }   /* the scrub brush (which drew its own cursor) is gone */
 .overlay, .overlay * { cursor: default; }
 .big small { font-size: .35em; color: var(--dim); margin-left: .1em; }
 .acc { color: var(--accent); }
 .meter { width: 160px; height: 9px; background: radial-gradient(circle, rgba(127,240,255,.35) .8px, transparent 1px) 0 0 / 3px 3px; }
 .meter span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .3s; }
-#intro { background: rgba(0,0,0,.86); }
+#intro { background: linear-gradient(90deg, rgba(0,0,0,.88) 0%, rgba(0,0,0,.6) 42%, rgba(0,0,0,0) 75%); place-items: center start; padding-left: 8vw; }
 #dive[disabled] { opacity: .35; cursor: default; }
 #dive .fill { transition: width .25s; }
 #dive:not([disabled]):hover .fill { width: 100%; }
@@ -18,3 +18,61 @@ body { cursor: none; }
 #goal * { cursor: pointer; }
 #goal figure { display: grid; gap: 10px; width: min(1200px, 90vw); }
 #goal img { width: 100%; max-height: 82vh; object-fit: contain; display: block; }
+.lil-gui, .lil-gui * { cursor: default; }
+.lil-gui { --width: 300px; z-index: 40; text-transform: none; letter-spacing: 0; }
+
+/* the opening: no HUD, just the ring around the fish */
+body.opening .hud { opacity: 0; }
+#opring { position: fixed; left: 0; top: 0; pointer-events: none; z-index: 30; transition: opacity .45s ease; }
+#opring.gone { opacity: 0; }
+#opsvg { position: absolute; overflow: visible; filter: drop-shadow(0 0 6px rgba(160, 240, 255, .45)); transform-origin: 50% 50%; }
+#optext { position: absolute; left: 0; transform: translateX(-50%); text-align: center; white-space: nowrap; letter-spacing: .22em; text-transform: uppercase; text-shadow: 0 0 12px rgba(0, 0, 0, .9); }
+#optext .sub { margin-top: 6px; font-size: .72em; letter-spacing: .14em; opacity: .6; text-transform: none; }
+body.opening, body.opening canvas { cursor: crosshair; }   /* no brush ring during the opening, so show a real cursor */
+body.aiming, body.aiming canvas { cursor: none; }
+#reticle { position: fixed; left: -20px; top: -20px; width: 40px; height: 40px; pointer-events: none; z-index: 31; }
+#reticle svg { display: block; }
+#snipret { position: fixed; left: -20px; top: -20px; width: 40px; height: 40px; pointer-events: none; z-index: 31; }
+#snipret svg { display: block; transform: rotate(-40deg); }
+
+/* money: a plain number in the top right, and the "+$0.10" that flies up to it */
+#money { position: fixed; top: 22px; right: 64px; z-index: 25; font-family: 'JetBrains Mono', ui-monospace, monospace; font-weight: 300; letter-spacing: .06em;
+  color: #e8f6f8; text-shadow: 0 0 14px rgba(0, 0, 0, .8); opacity: 0; transform: translateY(-6px); transition: opacity .8s ease, transform .8s ease; pointer-events: none; }
+#money.on { opacity: 1; transform: none; }
+#money.bump #moneyv { animation: mbump .45s ease-out; }
+@keyframes mbump { 0% { color: #fff3c4; text-shadow: 0 0 18px rgba(255, 220, 140, .9); } 100% { color: inherit; } }
+#moneyv { display: inline-block; }
+.pop { position: fixed; left: 0; top: 0; z-index: 26; pointer-events: none; font-family: 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .06em;
+  color: #fff3c4; text-shadow: 0 0 14px rgba(255, 210, 120, .7), 0 0 4px rgba(0, 0, 0, .9); animation: popin .35s ease-out; }
+@keyframes popin { from { opacity: 0; margin-top: 14px; } to { opacity: 1; margin-top: 0; } }
+
+/* no more hand-scrubbing: its HUD goes too */
+.hud.bl, .hud.br { display: none; }
+
+/* the tool bar: six slots along the bottom; the ones you can afford light up */
+#shop { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 12px) scale(var(--s, 1)); transform-origin: 50% 100%; z-index: 24;
+  display: flex; gap: 8px; opacity: 0; transition: opacity .9s ease, transform .9s ease; }
+#shop.on { opacity: 1; transform: translate(-50%, 0) scale(var(--s, 1)); }
+body.opening #shop { opacity: 0; pointer-events: none; }
+#shop .slot { width: 92px; padding: 12px 6px 9px; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  background: rgba(4, 14, 14, .55); border: 1px solid rgba(232, 246, 248, .1); color: rgba(232, 246, 248, .28);
+  font: 300 10px/1.2 'JetBrains Mono', ui-monospace, monospace; letter-spacing: .14em; text-transform: uppercase; cursor: default;
+  backdrop-filter: blur(4px); transition: color .4s, border-color .4s, box-shadow .4s, background .4s; }
+#shop .slot svg { width: 30px; height: 30px; filter: brightness(.7); transition: filter .4s, color .4s; }
+#shop .slot .pr { font-size: 9px; letter-spacing: .1em; opacity: .9; }
+#shop .slot.can { color: #fff1c9; border-color: rgba(255, 214, 140, .55); cursor: pointer; animation: canbuy 1.8s ease-in-out infinite; }
+#shop .slot.can svg { filter: drop-shadow(0 0 8px rgba(255, 210, 120, .7)); }
+#shop .slot.can:hover { background: rgba(60, 44, 14, .55); }
+@keyframes canbuy { 50% { box-shadow: 0 0 22px rgba(255, 205, 110, .35); } }
+#shop .slot.own { color: rgba(232, 246, 248, .75); border-color: rgba(160, 232, 248, .3); }
+#shop .slot.own svg { color: #e9c67a; filter: none; }
+#shop .slot.own .pr { color: #a0e8f8; }
+/* owned slots are clickable: pick up a tool, or switch the lights */
+#shop .slot.own { cursor: pointer; }
+#shop .slot.own:hover { background: rgba(10, 34, 36, .62); border-color: rgba(160, 232, 248, .5); }
+#shop .slot.held { color: #eafcff; border-color: rgba(120, 240, 255, .85); background: rgba(8, 40, 44, .7);
+  box-shadow: 0 0 18px rgba(79, 242, 255, .28), inset 0 0 12px rgba(79, 242, 255, .12); }
+#shop .slot.held svg { filter: drop-shadow(0 0 6px rgba(233, 198, 122, .6)); }
+#shop .slot.held .pr { color: #4ff2ff; }
+#shop .slot.off svg { color: rgba(233, 198, 122, .4); }
+#shop .slot.off .pr { color: rgba(160, 232, 248, .45); }
