@@ -1,6 +1,6 @@
 # kmufti.com
 
-A little hub of small games and toys — [kmufti.com](https://kmufti.com).
+[kmufti.com](https://kmufti.com).
 
 Everything here is hand-written HTML, CSS and vanilla JS. No build step, no
 framework, nothing to `npm install`. The landing page is a launcher board of
