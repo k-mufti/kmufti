@@ -280,6 +280,8 @@ function renderTable() {
   const p = S.phase;
   let h = "";
   const word = m ? (m.imposter ? null : m.word) : null;
+  const catName = (m && m.cat) || (S.cat && S.cat.name) || "";
+  const cat = catName ? ` · ${esc(catName)}` : "";
 
   if (p === "spin") {
     h = `<p class="kicker">Round ${S.round + 1}</p><div class="reel"><div class="strip" id="strip"></div></div>`;
@@ -304,7 +306,7 @@ function renderTable() {
       (isHost() && looked < all ? `<button class="link" id="beginBtn">Start without waiting</button>` : "");
   } else if (p === "clues") {
     const who = S.order[S.turn];
-    h = `<p class="kicker">Clue ${S.clueRound}/${S.rounds}</p>`;
+    h = `<p class="kicker">Clue ${S.clueRound}/${S.rounds}${cat}</p>`;
     if (myTurn()) {
       h += `<h2 class="big">Your turn</h2>` +
         `<form class="clue-form" id="clueForm"><input id="clueInput" maxlength="32" placeholder="Your clue" autocomplete="off" spellcheck="false" autofocus /><button class="btn hot" type="submit">Say it</button></form>`;
@@ -313,11 +315,11 @@ function renderTable() {
     }
     h += timerHTML(40);
   } else if (p === "talk") {
-    h = `<p class="kicker">Talk</p><h2 class="big">Who's faking it?</h2>` +
+    h = `<p class="kicker">Talk${cat}</p><h2 class="big">Who's faking it?</h2>` +
       `<p class="sub">Tap someone to point</p>` + timerHTML(S.talk);
   } else if (p === "vote") {
     const voted = S.players.filter((x) => x.inRound && x.voted).length, all = S.players.filter((x) => x.inRound).length;
-    h = `<p class="kicker">Vote</p>`;
+    h = `<p class="kicker">Vote${cat}</p>`;
     if (me().voted) h += `<h2 class="big">Vote's in</h2><p class="sub">${voted}/${all} voted</p>`;
     else if (voteFor) h += `<h2 class="big">Vote out ${esc(nameOf(voteFor))}?</h2><div class="row"><button class="btn big hot" id="voteBtn">Lock it in</button><button class="btn ghost" id="unvoteBtn">Change</button></div>`;
     else h += `<h2 class="big">Tap who's out</h2>`;
@@ -326,7 +328,7 @@ function renderTable() {
     const v = S.verdict;
     const all = Object.entries(v.votes);
     const shown = all.slice(0, verdictStep);
-    h = `<p class="kicker">The votes</p><div class="votes">` +
+    h = `<p class="kicker">The votes${cat}</p><div class="votes">` +
       shown.map(([a, b]) => `<span class="vline">${esc(nameOf(a))} <i>→</i> ${esc(nameOf(b))}</span>`).join("") + `</div>`;
     if (verdictStep > all.length) {
       h += v.out ? `<h2 class="big">${esc(nameOf(v.out))} is out</h2>`
@@ -334,10 +336,10 @@ function renderTable() {
     } else if (!all.length) h += `<h2 class="big">Nobody voted!</h2>`;
   } else if (p === "guess") {
     if (S.guessing === S.you) {
-      h = `<p class="kicker">Caught!</p><h2 class="big">Guess the word</h2>` +
+      h = `<p class="kicker">Caught!${cat}</p><h2 class="big">Guess the word</h2>` +
         `<form class="clue-form" id="guessForm"><input id="guessInput" maxlength="40" placeholder="The word is…" autocomplete="off" spellcheck="false" autofocus /><button class="btn hot" type="submit">Guess</button></form>`;
     } else {
-      h = `<p class="kicker">Caught!</p><h2 class="big">${esc(nameOf(S.guessing))} was the imposter</h2><p class="sub">One guess to steal it…</p>`;
+      h = `<p class="kicker">Caught!${cat}</p><h2 class="big">${esc(nameOf(S.guessing))} was the imposter</h2><p class="sub">One guess to steal it…</p>`;
     }
     h += timerHTML(40);
   } else if (p === "result") {

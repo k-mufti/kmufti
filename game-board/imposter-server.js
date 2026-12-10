@@ -79,6 +79,7 @@ module.exports = function imposter({ send, cleanText, cleanName, newCode, W, R }
       history: [],
       deadline: 0, timer: null,
       usedPairs: new Set(),
+      impStreak: { id: null, n: 0 },   // who was imposter last, and how many rounds running
       emptySince: 0,
     };
     rooms.set(room.code, room);
@@ -176,7 +177,12 @@ module.exports = function imposter({ send, cleanText, cleanName, newCode, W, R }
     const { word, key } = pick(fresh);
     room.usedPairs.add(key);
     const players = room.players.filter(online).map((p) => p.id);
-    room.deal = { players, word, catName: c.name, imposter: pick(players) };
+    // nobody is the imposter more than twice in a row
+    const st = room.impStreak;
+    const ok = st.n >= 2 && players.length > 1 ? players.filter((id) => id !== st.id) : players;
+    const imposter = pick(ok);
+    room.impStreak = imposter === st.id ? { id: imposter, n: st.n + 1 } : { id: imposter, n: 1 };
+    room.deal = { players, word, catName: c.name, imposter };
   }
 
   // A new round starts with the reel: everyone watches the category land.
