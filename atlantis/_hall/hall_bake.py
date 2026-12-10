@@ -194,6 +194,27 @@ for g, o in joined.items():
         for x in m.node_tree.nodes: x.select = False
         n.select = True; m.node_tree.nodes.active = n
 
+# the third pass (UNDER_PASS=<texture>): the clean concrete under the grime, on the walls and pillars only.
+# Each wall/pillar slot gets a copy of the scene's UNDER_MAT with the same bake target, swapped in for that pass.
+UNDER_SWAPS = []
+if globals().get('UNDER_MAT'):
+    for g in ('walls', 'stone'):
+        if g not in joined: continue
+        um = None
+        for i, slot in enumerate(joined[g].material_slots):
+            m = slot.material
+            if not m or m.name.split('.')[0] not in ('wall', 'pillar'): continue
+            if um is None:
+                um = UNDER_MAT.copy(); um['_grp'] = g
+                n = um.node_tree.nodes.new('ShaderNodeTexImage'); n.image = imgs[g]; bnodes[g].append(n)
+                uvn = um.node_tree.nodes.new('ShaderNodeUVMap'); uvn.uv_map = 'LM'; um.node_tree.links.new(uvn.outputs[0], n.inputs['Vector'])
+                for x in um.node_tree.nodes: x.select = False
+                n.select = True; um.node_tree.nodes.active = n
+            UNDER_SWAPS.append((slot, m, um))
+    log('under pass swaps', len(UNDER_SWAPS))
+def set_under(on):
+    for slot, m, um in UNDER_SWAPS: slot.material = um if on else m
+
 S.cycles.samples = SPP; S.cycles.use_denoising = False
 S.cycles.use_adaptive_sampling = False      # adaptive sampling quit after a handful of samples: speckled bakes
 S.render.bake.margin = 8; S.render.bake.margin_type = 'EXTEND'; S.render.bake.use_clear = True
@@ -219,6 +240,7 @@ def webp(png, stem, lo=1024):
     os.remove(png)
 # two passes from the same scene + UVs: restored stone, then the same room buried in silt (RESTORE=1)
 STATES = [('clean', 0.0, 1.0)] + ([('dirty', 1.0, float(os.environ.get('DIRTRES', '0.5')))] if os.environ.get('RESTORE') else [])
+if UNDER_SWAPS: STATES.append(('under', 0.0, float(os.environ.get('UNDERRES', '0.5'))))
 def set_dirt(v):
     for m in bpy.data.materials:
         if m.node_tree:
@@ -226,8 +248,9 @@ def set_dirt(v):
                 if n.name.startswith('DIRT') and n.type == 'VALUE': n.outputs[0].default_value = v
     if 'ON_DIRT' in globals(): ON_DIRT(v)                # the scene's own lights go out in the buried state
 for state, dv, rf in STATES:
-    set_dirt(dv)
+    set_dirt(dv); set_under(state == 'under')
     for g, o in joined.items():
+        if state == 'under' and g not in ('walls', 'stone'): continue
         if rf != 1.0:
             im = bpy.data.images.new(g + '_' + state, int(RES[g] * rf), int(RES[g] * rf), alpha=True, float_buffer=True)
             im.colorspace_settings.name = 'Linear Rec.709'; im.generated_color = (0, 0, 0, 0)
@@ -276,7 +299,7 @@ for state, dv, rf in STATES:
         if rf != 1.0: bpy.data.images.remove(im)
     if state == 'clean':
         for im in imgs.values(): im.buffers_free() if hasattr(im, 'buffers_free') else None
-set_dirt(0.0)
+set_dirt(0.0); set_under(False)
 
 # export: geometry + the atlas UV only
 PH = {}

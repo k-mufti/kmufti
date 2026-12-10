@@ -64,3 +64,5 @@ __pycache__/
 atlantis/_lab/fish/cc0_*.glb
 # Atlantis: raw tool models downloaded into _lab/ (prep_tool.py shrinks them into baked/restore/tool_*.glb, which ARE committed)
 atlantis/_lab/*.glb
+# Atlantis: CC0 Poly Haven downloads for the Blender bake (re-fetch with _hall/fetch_assets.py)
+atlantis/_hall/assets/

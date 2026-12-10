@@ -35,7 +35,7 @@ const DEFAULTS = {
   murkDirty: 0.98, murkClean: 0.3, dust: 4, beamDirty: 0.085, beamClean: 0.1,
   bloomDirty: 0.22, bloomClean: 0.38, bloomRadius: 0.2, bloomThreshold: 1.02,
   vignette: 1, grain: 0.048, aberration: 0,
-  brushSize: 0.69, scrubSpeed: 1.0, stir: 1.0, puddles: 0.25,
+  brushSize: 1.29, scrubSpeed: 0.99, stir: 0.58, puddles: 0.25,
   wire: 1.0, revealSpeed: 1.0, detail: 0.74, floorRefl: 0.35,
   // caustics: sunlight through the moving sea surface, crawling on everything under the roof holes
   cStrength: 1.9, cShadow: 2.53, cCell: 1.51, cLayer2: 0.64, cWidth: 0.245, cSharp: 5.1, cWarp: 0.4, cHot: 1.1,
@@ -53,25 +53,36 @@ const DEFAULTS = {
   trShake: 0.18, trStick: 0.36, trReturn: 0.64, trReturnArc: 0.91, trGlow: 0.29, trGlowCol: '#00ffd5', trSound: 0.25,
   trHandX: 0.64, trHandY: -0.42, rtSize: 12, rtCol: '#a0e8f8',
   // the scissors: held in your hand once bought, with their own crosshair
-  scSize: 0.3, scCol: '#c9a46a', scShine: 0.55, scHandX: 0.5, scHandY: -0.36, scTilt: 0.5, scFollow: 0.35, scBob: 1.0,
-  scOpen: 0.22, scInTime: 1.3, scSwap: 0.25, scRtSize: 18, scRtCol: '#a0e8f8', scRtVine: '#bff59a',
+  scSize: 0.39, scCol: '#c9a46a', scShine: 0.77, scHandX: 0.43, scHandY: -0.31, scTilt: 0.59, scFollow: 0.35, scBob: 1.0,
+  scOpen: 0.22, scInTime: 1.36, scSwap: 0.25, scRtSize: 18, scRtCol: '#a0e8f8', scRtVine: '#56f070',
   // snipping: how wide one snip reaches, how the cut piece falls and fades, and the wait between snips
-  scCutR: 0.15, scCool: 0.25, scFall: 0.5, scSway: 1.0, scDrift: 1.0, scFadeDelay: 1.2, scFade: 1.5,
+  scCutR: 0.77, scCool: 0, scFall: 0.5, scSway: 1.0, scDrift: 1.0, scFadeDelay: 1.2, scFade: 1.5,
   // the feel of a snip: its sound, loose leaves fluttering down, a puff of silt
   // the broom: held in your hand once bought; its crosshair is a soft circle on the floor (step 2 sweeps inside it)
-  bmSize: 0.42, bmBright: 1.0, bmTwist: 1.57, bmFlip: true, bmHandX: 0.46, bmHandY: -0.5, bmTilt: -0.55, bmFollow: 0.15, bmBob: 0.4,
-  bmInTime: 1.3, bmSwap: 0.25, bmRadius: 0.6, bmRtCol: '#e8d6a8', bmRtA: 0.35,
+  bmSize: 0.595, bmBright: 1.4, bmTwist: -1.42, bmFlip: true, bmHandX: 0.63, bmHandY: -1.2, bmTilt: -0.13, bmFollow: 0.2, bmBob: 0.41,
+  bmInTime: 1.07, bmSwap: 0.19, bmRadius: 0.6, bmRtCol: '#e8d6a8', bmRtA: 0.35,
   // sweeping: how fast the sand goes, how far down it can go (1 = right to the floor), and how much lighter it looks
-  bmSpeed: 1.0, bmDepth: 0.75, bmLighten: 0.2,
+  bmSpeed: 3.27, bmDepth: 0.52, bmLighten: 1,
   // the feel of sweeping: the swish, the sand cloud it kicks up (which settles back down), the broom swinging with your strokes
-  bmSound: 0.5, bmCloud: 1.0, bmCloudCol: '#a8946a', bmCloudA: 1.6, bmSettle: 1.0, bmSwing: 0.35,
-  scSound: 0.35, scLeaves: 4, scLeafSize: 0.11, scLeafSink: 1.0, scFlutter: 1.0, scLeafLife: 4.5, scPuff: 1.0,
+  bmSound: 0.5, bmCloud: 1.0, bmCloudCol: '#a8946a', bmCloudA: 1.6, bmSettle: 1.0, bmSwing: 1,
+  scSound: 0.35, scLeaves: 4, scLeafSize: 0.185, scLeafSink: 2.2, scFlutter: 1.0, scLeafLife: 4.5, scPuff: 1.0,
   // the catch: how the speared fish turns into money
-  catchStyle: 'pinned', caFlash: 1.21, caWriggle: 1.0, caCoinSize: 0.74, caCoinTime: 0.46, caFly: 0.6, caPopSize: 18, caSound: 0.5, caMoneySize: 36,
+  catchStyle: 'pinned', caFlash: 1.65, caWriggle: 1.0, caCoinSize: 0.74, caCoinTime: 0.46, caFly: 0.6, caPopSize: 18, caSound: 0.5, caMoneySize: 36,
   // the shop bar and the lights unlock
   unLampDelay: 0.75, unFlare: 0, unWaveDelay: 1.02, unWave: 1.0, shopSize: 1.04, unOffTime: 1.6,
   // the camera (the game's own, not the bake's): the view from before the caustics rebake
   camY: 2.06, camZ: 12.64, camLook: 3.98, camFov: 43.8,
+  // toothbrush zoom test: where the camera glides to for a close look at the left wall (world metres)
+  // how bright the room gets once the lights are on (the dark room stays at 1)
+  litBright: 3.0,
+  // toothbrush film test: the grime on the walls and pillars that the toothbrush scrubs off
+  tbFilm: true, tbLeftOnly: true, tbAmt: 0.85, tbTint: '#3a4a2a', tbPatch: 0.6, tbStreak: 0.7, tbLow: 0.6, tbScale: 1.0,
+  tbRadius: 0.22, tbSpeed: 1.0, tbSound: 0.6,
+  // the film's own texture: how much it covers the wall (0 = just tints the stone), its two slime colours, specks, wet sheen
+  // what's under the grime: plain grey concrete like the first clay blockout (0 = the wall as baked)
+  tbUnder: 1.0, tbUnderLift: 1.0, tbConcCol: '#a3a29c', tbConcLift: 2.2, tbConcPores: 0.5,
+  tbCover: 0.85, tbSlimeA: '#1f2a14', tbSlimeB: '#4d5226', tbSpots: 0.5, tbSheen: 0.6, tbLift: 1.6, tbBlur: 4.0,
+  zmCamX: 1.93, zmCamY: 4.09, zmCamZ: 6.7, zmLookX: -6.5, zmLookY: 3.6, zmLookZ: -3.0, zmFov: 58, zmTime: 1.4,
   // hunting: fish keep swimming through, and you spear them for money
   // fish light: only what's really there (the sunbeams, the wall lamps, a little ambient)
   fishAmbDark: 0.05, fishAmbLit: 0.14, fishBeam: 1.0, fishBeamEdge: 0.6, fishLamp: 3.0, fishCaust: 1.0, fishShadow: 0.5,
@@ -158,6 +169,11 @@ const U = {
   uHolesF: { value: Array.from({ length: 8 }, () => new THREE.Vector2(0, 999)) }, uHoleN: { value: 0 }, uHoleHalf: { value: 1.3 }, uCRound: { value: 0 },
   uLampP: { value: Array.from({ length: 8 }, () => new THREE.Vector3(0, -99, 0)) }, uLampOn: { value: new Array(8).fill(0) }, uLampN: { value: 0 },
   uLampCol: { value: new THREE.Color() }, uLampR: { value: 4.5 },
+  uFilmAmt: { value: 0 }, uFilmTint: { value: new THREE.Color('#3a4a2a') }, uFilmPatch: { value: 0.6 }, uFilmStreak: { value: 0.7 },
+  uFilmUnder: { value: 1 }, uUnderLift: { value: 1 }, uConcCol: { value: new THREE.Color() }, uConcLift: { value: 2.2 }, uConcPores: { value: 0.5 },
+  uFilmCover: { value: 0.85 }, uFilmA: { value: new THREE.Color() }, uFilmB: { value: new THREE.Color() }, uFilmSpots: { value: 0.5 },
+  uFilmSheen: { value: 0.6 }, uFilmLift: { value: 1.6 }, uFilmBlur: { value: 4 },
+  uFilmLow: { value: 0.6 }, uFilmScale: { value: 1 }, uFilmMin: { value: new THREE.Vector3() }, uFilmMax: { value: new THREE.Vector3() },
   tSweep: { value: null }, uSweepDepth: { value: 0.75 }, uSweepLight: { value: 0.2 },
   uCutNow: { value: 0 }, uCutFall: { value: 0.5 }, uCutSway: { value: 1 }, uCutDrift: { value: 1 }, uCutDelay: { value: 1.2 }, uCutFade: { value: 1.5 },
   uCSpread: { value: 2.2 }, uCBase: { value: 0.43 }, uCTint: { value: new THREE.Color() }, uCAmt: { value: 0 }, uCShadow: { value: 1 },
@@ -251,6 +267,14 @@ const SURF_FS = /* glsl */`
   #ifdef SWEEP
   varying float vSwept; uniform float uSweepLight;
   #endif
+  #ifdef FILM
+  uniform float uFilmAmt, uFilmPatch, uFilmStreak, uFilmLow, uFilmScale; uniform vec3 uFilmTint, uFilmMin, uFilmMax;
+  uniform float uFilmCover, uFilmSpots, uFilmSheen, uFilmLift, uFilmBlur; uniform vec3 uFilmA, uFilmB;
+  uniform float uFilmUnder, uConcLift, uConcPores; uniform vec3 uConcCol;
+  #ifdef UNDER
+  uniform sampler2D tUnder; uniform float uSU, uUnderLift;
+  #endif
+  #endif
   ${NOISE_GLSL}
   ${MIST_GLSL}
   float maskAt(vec2 uv){
@@ -287,6 +311,47 @@ const SURF_FS = /* glsl */`
   #endif
     float rim = smoothstep(0.0, 0.45, k) * smoothstep(1.0, 0.55, k);    // freshly scrubbed edge glistens
     vec3 col = mix(d, c, k) * (1.0 + rim * 0.3);
+  #ifdef FILM
+    // the grime film: a dark green-black slime over the stone, patchy, running down in streaks, thickest near the floor.
+    // The toothbrush paints the mask (m); scrubbed stone comes back to its normal lit look, with a wet glint at the edge.
+    if (uFilmAmt > 0.0 && all(greaterThan(vW, uFilmMin)) && all(lessThan(vW, uFilmMax))) {
+      vec3 q = vW * uFilmScale;
+      float pch = mix(1.0, smoothstep(0.25, 0.75, n3(q * 0.8) * 0.7 + n3(q * 2.3) * 0.3), uFilmPatch);
+      float streak = mix(1.0, 0.55 + 0.9 * n3(vec3(q.x * 7.0, q.y * 0.35, q.z * 7.0)), uFilmStreak);
+      float low = mix(1.0, 1.0 - smoothstep(0.5, 5.0, vW.y - uFloor) * 0.7, uFilmLow);
+      float film = clamp(uFilmAmt * pch * streak * low, 0.0, 1.0);
+      float cleaned = smoothstep(t - 0.1, t + 0.1, m);
+      float edge = smoothstep(0.0, 0.5, cleaned) * smoothstep(1.0, 0.6, cleaned);
+      float cover = film * (1.0 - cleaned);
+      // its own surface: mottled algae in two colours, small specks, and a faint wet sheen that slowly shifts
+      float mot = n3(q * 3.0) * 0.55 + n3(q * 9.0) * 0.3 + n3(q * 27.0) * 0.15;
+      vec3 slime = mix(uFilmA, uFilmB, smoothstep(0.3, 0.72, mot));
+      slime = mix(slime, uFilmB * 1.7, smoothstep(0.74, 0.8, n3(q * 46.0)) * uFilmSpots);
+      slime *= 1.0 + uFilmSheen * pow(n3(q * 13.0 + vec3(0.0, uTime * 0.06, 0.0)), 4.0) * 2.5;
+      // lit by the room's light, blurred (a low mip of the bake) so the wall's blocks and mortar don't show through
+      vec3 bl = texture2D(tClean, vLm, uFilmBlur).rgb;
+    #ifdef SQRT_ENC
+      bl *= bl;
+    #endif
+      float light = dot(bl * uSC, vec3(0.299, 0.587, 0.114)) * uFilmLift;
+      // under the grime: plain grey concrete, matte with faint pores, lit by the same blurred room light
+    #ifdef UNDER
+      // the concrete baked in Blender (same light as the room), revealed where the toothbrush scrubs
+      vec3 ub = texture2D(tUnder, vLm).rgb;
+      #ifdef SQRT_ENC
+      ub *= ub;
+      #endif
+      vec3 under = mix(col, ub * uSU * uUnderLift, uFilmUnder);
+    #else
+      float pores = 1.0 - uConcPores * (smoothstep(0.7, 0.85, n3(vW * 55.0)) * 0.35 + (n3(vW * 6.0) - 0.5) * 0.25);
+      vec3 under = mix(col, uConcCol * pores * light / max(uFilmLift, 0.01) * uConcLift, uFilmUnder);
+    #endif
+      vec3 tinted = under * mix(vec3(1.0), uFilmTint, cover);
+      vec3 covered = mix(under, slime * light, cover);
+      col = mix(tinted, covered, uFilmCover);
+      col *= 1.0 + edge * film * 0.35;
+    }
+  #endif
   #ifdef SWEEP
     // swept sand is a thin, paler dusting, with faint streaks along the bristles
     float streak = 0.75 + 0.25 * n3(vec3(vW.xz * vec2(9.0, 2.5), 0.7));
@@ -346,18 +411,22 @@ const SURF_FS = /* glsl */`
     gl_FragColor.rgb = mist(gl_FragColor.rgb, vW);
   }`;
 
-function surfaceMat({ clean, dirty, mask, detail, sc, sd, lm0, puddles, cuts, sweep }) {
+function surfaceMat({ clean, dirty, mask, detail, sc, sd, lm0, puddles, cuts, sweep, film, under, su }) {
   const m = new THREE.ShaderMaterial({
-    defines: { ...(man && man.enc === 'sqrt' ? { SQRT_ENC: '' } : {}), ...(lm0 ? { LM_UV0: '' } : {}), ...(detail ? { DETAIL: '' } : {}), ...(puddles ? { PUDDLES: '' } : {}), ...(cuts ? { CUTS: '' } : {}), ...(sweep ? { SWEEP: '' } : {}) },
+    defines: { ...(man && man.enc === 'sqrt' ? { SQRT_ENC: '' } : {}), ...(lm0 ? { LM_UV0: '' } : {}), ...(detail ? { DETAIL: '' } : {}), ...(puddles ? { PUDDLES: '' } : {}), ...(cuts ? { CUTS: '' } : {}), ...(sweep ? { SWEEP: '' } : {}), ...(film ? { FILM: '' } : {}), ...(film && under ? { UNDER: '' } : {}) },
     uniforms: {
       tClean: { value: clean }, tDirty: { value: dirty }, tMask: { value: mask }, tDetail: { value: detail || BLACK },
-      uSC: { value: sc }, uSD: { value: sd }, uMaskPx: { value: 1 / MASK },
+      uSC: { value: sc }, uSD: { value: sd }, uMaskPx: { value: 1 / MASK }, tUnder: { value: under || BLACK }, uSU: { value: su || 1 }, uUnderLift: U.uUnderLift,
       uGain: U.uGain, uLit: U.uLit, uWave: U.uWave, uFire: U.uFire, uBefore: U.uBefore, uProbe: U.uProbe, uTime: U.uTime,
       tRefl: U.tRefl, uReflMat: U.uReflMat, uFloor: U.uFloor, uPuddle: U.uPuddle, uReveal: U.uReveal, uDetail: U.uDetail, uFloorRefl: U.uFloorRefl,
       uMist: U.uMist, uMistH: U.uMistH, uMistCol: U.uMistCol,
       tCaust: U.tCaust, uCaustBox: U.uCaustBox, uSunD: U.uSunD, uHolesF: U.uHolesF, uHoleN: U.uHoleN, uHoleHalf: U.uHoleHalf,
       uCSpread: U.uCSpread, uCBase: U.uCBase, uCTint: U.uCTint, uCAmt: U.uCAmt, uCShadow: U.uCShadow, uCRound: U.uCRound,
       uLampP: U.uLampP, uLampOn: U.uLampOn, uLampN: U.uLampN, uLampCol: U.uLampCol, uLampR: U.uLampR,
+      uFilmAmt: U.uFilmAmt, uFilmTint: U.uFilmTint, uFilmPatch: U.uFilmPatch, uFilmStreak: U.uFilmStreak, uFilmLow: U.uFilmLow,
+      uFilmScale: U.uFilmScale, uFilmMin: U.uFilmMin, uFilmMax: U.uFilmMax,
+      uFilmUnder: U.uFilmUnder, uConcCol: U.uConcCol, uConcLift: U.uConcLift, uConcPores: U.uConcPores,
+      uFilmCover: U.uFilmCover, uFilmA: U.uFilmA, uFilmB: U.uFilmB, uFilmSpots: U.uFilmSpots, uFilmSheen: U.uFilmSheen, uFilmLift: U.uFilmLift, uFilmBlur: U.uFilmBlur,
       tSweep: U.tSweep, uSweepDepth: U.uSweepDepth, uSweepLight: U.uSweepLight,
       uCutNow: U.uCutNow, uCutFall: U.uCutFall, uCutSway: U.uCutSway, uCutDrift: U.uCutDrift, uCutDelay: U.uCutDelay, uCutFade: U.uCutFade,
       fogColor: { value: new THREE.Color() }, fogNear: { value: 1 }, fogFar: { value: 1000 }, fogDensity: { value: 0.03 },
@@ -419,9 +488,10 @@ const paintMat = (lm0) => new THREE.ShaderMaterial({
 });
 const paintCam = new THREE.Camera();
 const groups = [];     // { key, rt, paintScene, box, meshes, mats }
-function stamp(p, r, str) {
+function stamp(p, r, str, keys) {
   PAINT.uP.value.copy(p); PAINT.uR.value = r; PAINT.uStr.value = str;
   for (const g of groups) {
+    if (keys && !keys.includes(g.key)) continue;
     if (g.box.distanceToPoint(p) > r) continue;
     renderer.setRenderTarget(g.rt); renderer.render(g.paintScene, paintCam);
   }
@@ -645,13 +715,14 @@ const ready = (async () => {
       const sharp = TQ().hi;
       g.clean = tex(gm.file, true, false, sharp && ((t) => { g.clean = t; for (const m of g.mats) m.uniforms.tClean.value = t; }));
       g.dirty = tex(gm.dirty.file, true, false, sharp && ((t) => { g.dirty = t; for (const m of g.mats) m.uniforms.tDirty.value = t; }));
+      if (gm.under) { g.su = gm.under.scale; g.under = tex(gm.under.file, true, false, sharp && ((t) => { g.under = t; for (const m of g.mats) m.uniforms.tUnder.value = t; })); }
       groups.push(g);
     }
     const g = byKey[key];
     if (key === 'plants') vines.prep(o);
     const lm0 = !o.geometry.attributes.uv1;
     const det = lm0 ? null : detail(String(o.material && o.material.name || '').replace(/^D_/, ''));
-    o.material = surfaceMat({ clean: g.clean, dirty: g.dirty, mask: g.rt.texture, detail: det && det.t, sc: g.sc, sd: g.sd, lm0, puddles: key === 'ground', cuts: key === 'plants', sweep: key === 'ground' });
+    o.material = surfaceMat({ clean: g.clean, dirty: g.dirty, mask: g.rt.texture, detail: det && det.t, sc: g.sc, sd: g.sd, lm0, puddles: key === 'ground', cuts: key === 'plants', sweep: key === 'ground', film: key === 'walls' || key === 'stone', under: g.under, su: g.su });
     g.mats.push(o.material); if (det) det.mats.push(o.material);
     o.layers.enable(1);
     o.geometry.computeBoundsTree();
@@ -670,7 +741,7 @@ const ready = (async () => {
   buildFx(sc);
   if (Q.has('clean')) { U.uWave.value = 99; rv.revealT0 = time; }
   await new Promise((res) => { manager.onLoad = res; if (LOAD.done >= LOAD.total && LOAD.done > 0) res(); });
-  for (const g of groups) { renderer.initTexture(g.clean); renderer.initTexture(g.dirty); }
+  for (const g of groups) { renderer.initTexture(g.clean); renderer.initTexture(g.dirty); if (g.under) renderer.initTexture(g.under); }
 })();
 ready.then(() => {
   $('load').textContent = 'READY'; $('dive').disabled = false;
@@ -2503,6 +2574,67 @@ const sweeper = {
   },
 };
 
+// The toothbrush zoom test: the camera glides from the fixed view to a close look at one wall, and back.
+// It's here to see whether the baked room holds up from a new angle (holes where the bake dropped faces the
+// main camera couldn't see, soft texture up close) before the toothbrush is built around it.
+const zoom = {
+  on: false, k: 0, e: 0, cam: new THREE.Vector3(), look: new THREE.Vector3(), holes: false,
+  toggle(v = !this.on) { this.on = v; },
+  update(dt) {
+    this.cam.set(T.zmCamX, T.zmCamY, T.zmCamZ); this.look.set(T.zmLookX, T.zmLookY, T.zmLookZ);
+    this.k = clamp(this.k + (this.on ? 1 : -1) * dt / Math.max(T.zmTime, 0.05), 0, 1);
+    this.e = this.k * this.k * (3 - 2 * this.k);      // eased in and out
+    // see-through spots show up hot pink, so anything missing is easy to spot
+    scene.background = this.holes && this.e > 0 ? HOT_PINK : scene.fog.color;
+  },
+};
+const HOT_PINK = new THREE.Color(1, 0, 0.6);
+
+// toothbrush film test: hold the click and rub a wall or pillar to scrub the film off (it paints the walls'/stone's
+// own masks). A white ring shows where it'll scrub. The real toothbrush (in your hand, CLEAN outlines) comes later.
+const scrubber = {
+  on: false, has: false, last: new THREE.Vector3(), speed: 0,
+  start() { this.on = true; this.has = false; },
+  stop() { this.on = false; this.has = false; },
+  update(dt) {
+    // the film's look
+    U.uFilmAmt.value = T.tbFilm ? T.tbAmt : 0; U.uFilmTint.value.set(T.tbTint); U.uFilmPatch.value = T.tbPatch;
+    U.uFilmStreak.value = T.tbStreak; U.uFilmLow.value = T.tbLow; U.uFilmScale.value = T.tbScale;
+    U.uFilmUnder.value = T.tbUnder; U.uUnderLift.value = T.tbUnderLift; U.uConcCol.value.set(T.tbConcCol); U.uConcLift.value = T.tbConcLift; U.uConcPores.value = T.tbConcPores;
+    U.uFilmCover.value = T.tbCover; U.uFilmA.value.set(T.tbSlimeA); U.uFilmB.value.set(T.tbSlimeB); U.uFilmSpots.value = T.tbSpots;
+    U.uFilmSheen.value = T.tbSheen; U.uFilmLift.value = T.tbLift; U.uFilmBlur.value = T.tbBlur;
+    if (T.tbLeftOnly) { U.uFilmMin.value.set(-12, -5, -13); U.uFilmMax.value.set(-6.2, 20, 9); }   // the left wall and its alcoves
+    else { U.uFilmMin.value.set(-99, -99, -99); U.uFilmMax.value.set(99, 99, 99); }
+    let moved = 0;
+    const can = held === 'toothbrush' && started && !opening.active && overCanvas && mouse.x < 5;
+    if (can) {
+      raycaster.setFromCamera(mouse, camera);
+      const h = solidHit(raycaster), key = h && (h.object.parent && h.object.parent.name || h.object.name);
+      if (h && (key === 'walls' || key === 'stone')) {
+        const n = _v.copy(h.face.normal).transformDirection(h.object.matrixWorld); if (n.dot(raycaster.ray.direction) > 0) n.negate();
+        ring.visible = true; ring.position.copy(h.point).addScaledVector(n, 0.02); ring.lookAt(_s.copy(h.point).add(n)); ring.scale.setScalar(T.tbRadius);
+        ring.material.color.set('#ffffff'); ring.material.opacity = this.on ? 0.55 : 0.3;
+        if (this.on) {
+          const p = h.point, R = T.tbRadius;
+          if (this.has) {
+            const d = this.last.distanceTo(p);
+            if (d > 0.001 && d < 3) {
+              moved = d;
+              const steps = Math.min(16, Math.ceil(d / (R * 0.3)));
+              const str = 0.12 * T.tbSpeed * Math.min(1, d / (steps * R * 0.3));
+              for (let i = 1; i <= steps; i++) stamp(_s.copy(this.last).lerp(p, i / steps), R, str, ['walls', 'stone']);
+            }
+          }
+          this.last.copy(p); this.has = true;
+        }
+      } else { ring.visible = false; this.has = false; }
+    } else this.has = false;
+    this.speed = lerp(this.speed, dt > 0 ? moved / dt : 0, 0.25);
+    audio.scrub(this.on && can && this.speed > 0.05 && T.tbSound > 0, this.speed * 3 * T.tbSound);
+    return can;
+  },
+};
+
 // the broom's crosshair: a soft circle lying on the floor under the cursor, the size of one sweep
 const sweepRet = {
   hit: null,
@@ -2535,8 +2667,8 @@ const sweepRet = {
 const reticle = {
   update() {
     const can = overCanvas && !trident.busy && (opening.active ? opening.phase === 'wait' : hunt.on && held === 'trident');
-    const snip = snipRet.update(), sweep = sweepRet.update();
-    document.body.classList.toggle('aiming', can || snip || sweep);
+    const snip = snipRet.update(), sweep = sweepRet.update(), scrub = scrubber.update(this.dt || 0);
+    document.body.classList.toggle('aiming', can || snip || sweep || scrub);
     const el = $('reticle'); el.hidden = !can; if (!can) return;
     const x = (mouse.x * 0.5 + 0.5) * innerWidth, y = (-mouse.y * 0.5 + 0.5) * innerHeight;
     let on = opening.overFish(x, y);
@@ -2566,8 +2698,9 @@ canvas.addEventListener('pointerdown', (e) => {
   if (SCRUB) { painting = true; hasLast = false; } else if (held === 'trident') trident.throwAt(e.clientX, e.clientY);
   else if (held === 'scissors') snipper.click();
   else if (held === 'broom') sweeper.start();
+  else if (held === 'toothbrush') scrubber.start();
 });
-addEventListener('pointerup', () => { painting = false; hasLast = false; sweeper.stop(); });
+addEventListener('pointerup', () => { painting = false; hasLast = false; sweeper.stop(); scrubber.stop(); });
 addEventListener('keydown', (e) => { if (e.code === 'Space' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) { U.uBefore.value = 1; e.preventDefault(); } });
 addEventListener('keyup', (e) => { if (e.code === 'Space') U.uBefore.value = 0; });
 function playReveal() { rv.revealT0 = time; }   // no blueprint wave any more: the room is just there
@@ -2577,6 +2710,22 @@ $('dive').addEventListener('click', () => {
   if (Q.has('noopening')) { started = true; startAt = time; toast('Hold click and scrub. Start anywhere.', 4200); }
   else opening.start();
 });
+// P = test mode: skip the title and the opening fish, own every tool, lights fully on straight away
+function testMode() {
+  if ($('dive').disabled) return;                       // the room is still loading
+  audio.init(); $('intro').hidden = true; $('goal').hidden = true;
+  if (rv.revealT0 < 0) playReveal();
+  if (opening.fish) { opening.fish.visible = false; opening.shadow.visible = false; }
+  opening.go('out'); opening.active = false; document.body.classList.remove('opening'); $('opring').hidden = true;
+  if (!started) { started = true; startAt = time; }
+  for (const tl of TOOLS) owned.add(tl.id);
+  // the lights, already on (no lamp-by-lamp unlock)
+  unlock.offAt = -1; unlock.n = fx.lamps ? fx.lamps.length : 6; unlock.lit = unlock.n; unlock.t0 = time - 100;
+  done = true; doneAt = time - 100;
+  shop.show(); shop.refresh();
+  toast('Test mode: everything unlocked.', 2200);
+}
+addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) testMode(); });
 const cmp = $('compare');
 const before = (v) => { U.uBefore.value = v ? 1 : 0; $('done').classList.toggle('peek', !!v); };
 cmp.addEventListener('pointerdown', () => before(1)); cmp.addEventListener('pointerup', () => before(0)); cmp.addEventListener('pointerleave', () => before(0));
@@ -2593,7 +2742,7 @@ const MILESTONES = [[0.25, 'The stone remembers its colour.'], [0.5, 'Halfway. T
 const C1 = new THREE.Color(), C2 = new THREE.Color();
 function frame() {
   const dt = Math.min(clock.getDelta(), 0.05); time += dt;
-  opening.update(dt); hunt.update(dt); trident.update(dt); reticle.update(); sweeper.update(dt); catcher.update(dt); unlock.update();
+  opening.update(dt); hunt.update(dt); trident.update(dt); reticle.dt = dt; reticle.update(); sweeper.update(dt); catcher.update(dt); unlock.update();
   const wdt = dt * opening.ts; wtime += wdt;          // world time: stops during the opening's freeze
   U.uTime.value = wtime; grade.uniforms.uTime.value = time;
 
@@ -2610,9 +2759,13 @@ function frame() {
 
   applyCam();
   // tiny parallax, frozen while scrubbing so the brush stays put
-  if (!painting && !sweeper.on) par.lerp(mouse.x > 5 ? par.set(0, 0) : mouse, 1 - Math.exp(-dt * 2));
+  if (!painting && !sweeper.on && !scrubber.on) par.lerp(mouse.x > 5 ? par.set(0, 0) : mouse, 1 - Math.exp(-dt * 2));
   camera.position.set(CAM.x + par.x * 0.1, CAM.y + par.y * 0.05, CAM.z);
-  camera.lookAt(LOOK);
+  zoom.update(dt);
+  if (zoom.e > 0) {                     // gliding to (or sitting at) the close-up
+    camera.position.lerp(zoom.cam, zoom.e); _s.copy(LOOK).lerp(zoom.look, zoom.e); camera.lookAt(_s);
+    const f = lerp(T.camFov, T.zmFov, zoom.e); if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
+  } else camera.lookAt(LOOK);
   camera.position.add(trident.shake);
   shears.update(dt); broom.update(dt); vines.update(); leafFall.update(dt);
 
@@ -2673,7 +2826,7 @@ function frame() {
   const dimK = unlock.dim();   // the lights switched off
   const after = (doneAt >= 0 ? clamp((time - doneAt) / (3.5 / Math.max(T.unWave, 0.1)), 0, 1) : 0) * (1 - dimK);
   const p = done ? 1 - dimK : progress;
-  renderer.toneMappingExposure = T.exposure; U.uGain.value = T.gain; U.uDetail.value = T.detail; U.uFloorRefl.value = T.floorRefl;
+  renderer.toneMappingExposure = T.exposure * lerp(1, T.litBright, after);   // brighter as the lights come up, back to 1 when they're off U.uGain.value = T.gain; U.uDetail.value = T.detail; U.uFloorRefl.value = T.floorRefl;
   U.uLit.value = lerp(T.litDirty, T.litClean, Math.max(p * 0.53, after));
   if (doneAt >= 0) U.uWave.value = lerp(lerp(-2, 40, clamp((time - doneAt) / (3.2 / Math.max(T.unWave, 0.1)), 0, 1)), -10, dimK);   // switching off pulls it back to the fire
   const fogK = Math.max(p * 0.7, after);
@@ -2759,7 +2912,9 @@ window.__rst = { scene, camera, U, T, groups, finish, rebury, measure: () => mea
 // the reference picture, opened from the title screen
 $('goalbtn').addEventListener('click', () => { $('goal').hidden = false; });
 $('goal').addEventListener('click', () => { $('goal').hidden = true; });
-addEventListener('keydown', (e) => { if (e.code === 'Escape') $('goal').hidden = true; });
+addEventListener('keydown', (e) => { if (e.code === 'Escape') { $('goal').hidden = true; zoom.toggle(false); } });
+// zoom test shortcut while tuning: Z glides in and out
+if (Q.has('tune')) addEventListener('keydown', (e) => { if (e.code === 'KeyZ' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) zoom.toggle(); });
 
 /* ============================== ?tune: art-direct by eye, then send the numbers ============================== */
 if (Q.has('tune')) {
@@ -2907,13 +3062,38 @@ if (Q.has('tune')) {
     const f1 = fh.addFolder('Stage 2 · Jack mackerel (Lights)');
     f1.add(T, 'hu1Size', 0.3, 3, 0.01).name('size'); f1.add(T, 'hu1PayMin', 1, 100, 0.5).name('pays $ (min)'); f1.add(T, 'hu1PayMax', 1, 100, 0.5).name('pays $ (max)');
     f1.addColor(T, 'hu1Tint').name('tint (white = as scanned)');
+    const fzm = gui.addFolder('Toothbrush zoom test');
+    fzm.add({ r() { zoom.toggle(); } }, 'r').name('▶ Zoom in / out (Z, Esc = out)');
+    fzm.add(zoom, 'holes').name('show holes in pink');
+    fzm.add(T, 'zmCamX', -6.4, 6.4, 0.01).name('camera: left/right'); fzm.add(T, 'zmCamY', 0.9, 8, 0.01).name('camera: height');
+    fzm.add(T, 'zmCamZ', -11, 14, 0.01).name('camera: back/forward (bigger = nearer you)');
+    fzm.add(T, 'zmLookX', -8, 8, 0.01).name('looks at: left/right'); fzm.add(T, 'zmLookY', 0, 9, 0.01).name('looks at: height');
+    fzm.add(T, 'zmLookZ', -12, 14, 0.01).name('looks at: back/forward');
+    fzm.add(T, 'zmFov', 20, 90, 0.1).name('field of view'); fzm.add(T, 'zmTime', 0.2, 4, 0.01).name('glide takes (s)');
+    const ftf = gui.addFolder('Toothbrush film test');
+    ftf.add({ r() { shop.show(); if (!owned.has('toothbrush')) { catcher.give(TOOLS[3].price); shop.buy(TOOLS[3]); } held = 'toothbrush'; shop.refresh(); } }, 'r').name('Hold the toothbrush');
+    ftf.add(T, 'tbFilm').name('film on'); ftf.add(T, 'tbLeftOnly').name('only the left wall');
+    ftf.add(T, 'tbAmt', 0, 1, 0.01).name('how thick'); ftf.addColor(T, 'tbTint').name('tint colour (when not covering)');
+    ftf.add(T, 'tbUnder', 0, 1, 0.01).name('grey concrete underneath (0 = the baked wall)'); ftf.addColor(T, 'tbConcCol').name('concrete colour');
+    ftf.add(T, 'tbUnderLift', 0.1, 6, 0.01).name('baked concrete brightness');
+    ftf.add(T, 'tbConcLift', 0.2, 8, 0.01).name('concrete brightness (old fake)'); ftf.add(T, 'tbConcPores', 0, 2, 0.01).name('concrete pores');
+    ftf.add(T, 'tbCover', 0, 1, 0.01).name('covers the wall (0 = tint only)');
+    ftf.addColor(T, 'tbSlimeA').name('slime colour, dark'); ftf.addColor(T, 'tbSlimeB').name('slime colour, light');
+    ftf.add(T, 'tbSpots', 0, 1, 0.01).name('specks'); ftf.add(T, 'tbSheen', 0, 2, 0.01).name('wet sheen');
+    ftf.add(T, 'tbLift', 0.2, 6, 0.01).name('slime brightness'); ftf.add(T, 'tbBlur', 0, 8, 0.1).name('hides the wall pattern');
+    ftf.add(T, 'tbPatch', 0, 1, 0.01).name('patchy'); ftf.add(T, 'tbStreak', 0, 1, 0.01).name('streaks running down');
+    ftf.add(T, 'tbLow', 0, 1, 0.01).name('thicker near the floor'); ftf.add(T, 'tbScale', 0.2, 4, 0.01).name('pattern size (bigger = finer)');
+    ftf.add(T, 'tbRadius', 0.05, 1.5, 0.01).name('brush size (m)'); ftf.add(T, 'tbSpeed', 0.1, 10, 0.01).name('scrubs how fast');
+    ftf.add(T, 'tbSound', 0, 2, 0.01).name('scrub sound');
+    ftf.add({ r() { clearMasks(); } }, 'r').name('Make it dirty again');
+
     const fcm = gui.addFolder('Camera');
     fcm.add(T, 'camY', 0.8, 4, 0.01).name('eye height (m)'); fcm.add(T, 'camZ', 8, 16, 0.01).name('back / forward (bigger = further back)');
     fcm.add(T, 'camLook', 0, 7, 0.01).name('look height (tilt)'); fcm.add(T, 'camFov', 25, 75, 0.1).name('field of view');
     const fsu = gui.addFolder('Shop & unlock');
     fsu.add(T, 'unLampDelay', 0.05, 2, 0.01).name('lamps catch every (s)'); fsu.add(T, 'unFlare', 0, 5, 0.01).name('lamp flare');
     fsu.add(T, 'unWaveDelay', 0, 4, 0.01).name('wave starts after (s)'); fsu.add(T, 'unWave', 0.2, 3, 0.01).name('wave speed');
-    fsu.add(T, 'unOffTime', 0.05, 5, 0.01).name('lights fade out (s)');
+    fsu.add(T, 'unOffTime', 0.05, 5, 0.01).name('lights fade out (s)'); fsu.add(T, 'litBright', 0.3, 6, 0.01).name('room brightness, lights on');
     fsu.add(T, 'shopSize', 0.5, 2, 0.01).name('tool bar size').onChange(() => shop.refresh());
     fsu.add({ r() { unlock.reset(); owned.delete('lights'); unlock.lights(); owned.add('lights'); shop.refresh(); } }, 'r').name('▶ Replay lights unlock');
     fsu.add({ r() { unlock.reset(); owned.clear(); shop.refresh(); } }, 'r').name('Turn the lights back off');

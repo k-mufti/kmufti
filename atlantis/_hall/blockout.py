@@ -18,6 +18,11 @@ DIRTY = float(os.environ.get('DIRTY', '0'))   # step 5: the buried state the pla
 TEX = os.environ.get('TEX', os.path.join(os.path.dirname(os.path.abspath(__file__)), 'assets', 'tex'))
 A = os.path.dirname(TEX)       # the bake reads the stone photos from A/tex
 BAKE = bool(os.environ.get('HALL_BAKE'))
+# toothbrush step 1: what's under the grime. UNDER=<poly haven texture id> swaps the walls and pillars for that clean,
+# pale stone (no moss) so the stills show what a scrubbed wall looks like. UNDER_SIZE = metres per texture tile.
+UNDER = os.environ.get('UNDER', '')
+UNDER_SIZE = float(os.environ.get('UNDER_SIZE', '4.0'))
+UNDER_TINT = tuple(float(x) for x in os.environ.get('UNDER_TINT', '0.9,0.9,0.88').split(','))
 rnd = random.Random(7)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -155,7 +160,7 @@ for s in (-1, 1):
     for c in ALCOVES:
         box('wall', x0, x1, c - AW / 2, c + AW / 2, FLOOR + AH, H + 2.5)                        # lintel
         box('wall', *sorted((s * (HW + AD), s * (HW + AD + T))), c - AW / 2, c + AW / 2, -0.4, FLOOR + AH + 0.5)  # alcove back
-        box('wall', *sorted((s * HW, s * (HW + AD + T))), c - AW / 2, c + AW / 2, FLOOR + AH, FLOOR + AH + 0.5)  # alcove roof
+        box('wall', *sorted((s * (HW + T), s * (HW + AD + T))), c - AW / 2, c + AW / 2, FLOOR + AH, FLOOR + AH + 0.5)  # alcove roof (behind the lintel, not overlapping it)
         sx = s * (HW + AD * 0.5)
         box('plinth', sx - 0.55, sx + 0.55, c - 0.55, c + 0.55, FLOOR - 0.1, FLOOR + 0.45)
         model('gothic_statue', 2.95, (sx + s * 0.1, c, FLOOR + 0.45), rz=-s * (math.pi / 2 - 0.35), tint=(0.3, 0.33, 0.29))   # the guardian, turned a little toward you
@@ -169,7 +174,8 @@ for s in (-1, 1):
 for s in (-1, 1):
     for c in ALCOVES:
         for e in (c - AW / 2 - T, c + AW / 2):
-            box('wall', *sorted((s * HW, s * (HW + AD + T))), e, e + T, -0.4, H + 2.5)
+            # starts behind the wall between the alcoves (it used to overlap it: the shared front face rendered pure black)
+            box('wall', *sorted((s * (HW + T), s * (HW + AD + T))), e, e + T, -0.4, H + 2.5)
 
 # the back wall: the great ring door to the next room, flanked by two tall slits of sea-light
 DR, DZ = 2.7, FLOOR + 2.85            # door radius, centre height
@@ -588,6 +594,11 @@ if MAT:
          'dark': stone('dark', 'rock_wall_10', 2.2, (0.34, 0.33, 0.32), calm=0.25, bump=0.4),
          'sand': stone('sand', 'coast_sand_01', 2.0, (0.5, 0.48, 0.42), calm=0.3, bump=0.5),
          'pot': stone('pot', 'old_sandstone_02', 1.2, (0.7, 0.45, 0.32), calm=0.3)}
+    if UNDER:
+        M['wall'] = M['pillar'] = stone('under', UNDER, UNDER_SIZE, UNDER_TINT, calm=0.4, bump=0.4)
+    # the bake's third pass: the clean stone under the grime, swapped onto the walls and pillars by hall_bake.py
+    UNDER_PASS = os.environ.get('UNDER_PASS', '')
+    UNDER_MAT = stone('under_pass', UNDER_PASS, UNDER_SIZE, UNDER_TINT, calm=0.4, bump=0.4) if UNDER_PASS else None
     def pick(n):
         if n.startswith(('floor', 'step')): return M['floor']
         if n.startswith(('pillar', 'fallen', 'rubble', 'plinth', 'pedestal')): return M['pillar']
@@ -597,7 +608,7 @@ if MAT:
         return M['wall']
     if MOSS:
         for k, amt, lh in (('wall', 0.95, 3.5), ('pillar', 0.85, 3.0), ('ceil', 0.7, 0.0), ('floor', 0.55, 0.0), ('dark', 0.45, 2.0), ('sand', 0.12, 0.0)):
-            moss(M[k], amt * MOSS, lh)
+            if not (UNDER and k in ('wall', 'pillar')): moss(M[k], amt * MOSS, lh)
         for m in bpy.data.materials:                                         # the scanned guardians, stones and jars too
             if m.get('_tinted') and 'Principled BSDF' in m.node_tree.nodes: moss(m, 0.6 * MOSS, 1.5)
     for o in COL.objects:
@@ -684,7 +695,7 @@ if LIGHT:
     for s in (-1, 1):
         for c in ALCOVES:
             lx = s * (HW - 0.2)
-            if not NOLAMPS: point('lamp', (lx - s * 0.1, c - AW / 2 - 0.35, FLOOR + 3.25), 40, (1.0, 0.6, 0.28), 0.12)   # the lamps
+            if not NOLAMPS: point('lamp', (lx - s * 0.1, c - AW / 2 - 0.35, FLOOR + 3.25), float(os.environ.get('LAMPW', '40')), (1.0, 0.6, 0.28), 0.12)   # the lamps (LAMPW = watts)
             sx = s * (HW + AD * 0.5)
             area('strip', (sx - s * 0.8, c, sz(sx - s * 0.8, c, FLOOR) + 0.06), (sx, c, FLOOR + 4.5), 70, WARM, 0.06, AW * 0.8)   # graze the guardian
             area('alc_key', (s * (HW - 1.2), c - 1.4, FLOOR + 3.6), (sx, c, FLOOR + 2.4), 60, WARM, 0.6, 0.6)
@@ -786,8 +797,13 @@ if LIGHT and CAUST:
     c2o.light_linking.blocker_collection = bc
     c2o.visible_volume_scatter = False                                   # it shouldn't light up the haze under the roof
 
+# toothbrush step 1: a soft sea-blue wash on the left wall so the piers between the alcoves aren't pitch black
+FILL = float(os.environ.get('FILL', '0'))
+if FILL:
+    area('fill_left', (-2.5, 1.0, 6.0), (-6.5, 1.0, 2.5), 400 * FILL, (0.9, 0.95, 1.0), 10.0, 4.0)
 # ---------------------------------------------------------------- camera: the game's fixed shot
-cams = {'caust': ((-0.6, -6.2, 2.5), (0.6, 0.6, 0.6), 62), 'side': ((0.0, -2.5, 3.0), (6.5, 4.4, 2.6), 70), 'game': ((0.15, -13.0, 1.7), (0.2, 4.0, 4.4), 74), 'wide': ((0.0, -15.2, 4.5), (0.0, 4.0, 3.0), 90)}
+cams = {'caust': ((-0.6, -6.2, 2.5), (0.6, 0.6, 0.6), 62), 'side': ((0.0, -2.5, 3.0), (6.5, 4.4, 2.6), 70), 'game': ((0.15, -13.0, 1.7), (0.2, 4.0, 4.4), 74), 'wide': ((0.0, -15.2, 4.5), (0.0, 4.0, 3.0), 90),
+        'zoom': ((-0.5, 0.5, 3.4), (-7.0, 1.5, 3.1), 75)}   # the toothbrush close-up: square on to the left wall
 cpos, caim, fov = cams.get(VIEW, cams['game'])
 cd = bpy.data.cameras.new('cam'); cd.sensor_fit = 'HORIZONTAL'; cd.angle = math.radians(fov)
 cam = bpy.data.objects.new('cam', cd); COL.objects.link(cam); cam.location = cpos
@@ -806,5 +822,18 @@ S.view_settings.view_transform = 'AgX'; S.view_settings.look = 'AgX - Medium Hig
 S.render.resolution_x = W; S.render.resolution_y = int(W * 842 / 1500)
 S.render.filepath = OUT; S.render.image_settings.file_format = 'PNG'
 if not BAKE:
+    if os.environ.get('DBG_FLAT'):   # debug: no room lights, no haze, even daylight, so every surface shows its true colour
+        for _o in list(COL.objects):
+            if _o.type == 'LIGHT' or _o.name.split('.')[0] == 'water': _o.hide_render = True
+        bg.inputs['Color'].default_value = (1, 1, 1, 1); bg.inputs['Strength'].default_value = 1.5
+        S.view_settings.look = 'None' if 'None' in [l.identifier for l in S.view_settings.bl_rna.properties['look'].enum_items] else S.view_settings.look
+        _tl = bpy.data.lights.new('dbg_torch', 'POINT'); _tl.energy = 4000; _tl.shadow_soft_size = 1.0   # a torch at the camera
+        _to = bpy.data.objects.new('dbg_torch', _tl); COL.objects.link(_to); _to.location = cam.location
+    if os.environ.get('DBG_RED'):   # debug: paint the named objects glowing red
+        _rm = bpy.data.materials.new('dbg_red'); _rm.use_nodes = True; _e = _rm.node_tree.nodes.new('ShaderNodeEmission')
+        _e.inputs[0].default_value = (1, 0, 0, 1); _e.inputs[1].default_value = 5; _rm.node_tree.links.new(_e.outputs[0], _rm.node_tree.nodes['Material Output'].inputs[0])
+        if os.environ.get('DBG_WHITE'): _rm = mat('dbg_white', (0.8, 0.8, 0.8), 0.8)
+        for _o in COL.objects:
+            if _o.name in os.environ['DBG_RED'].split(','): _o.data.materials.clear(); _o.data.materials.append(_rm); print('DBG red', _o.name, _o.visible_camera, _o.hide_render)
     bpy.ops.render.render(write_still=True)
     print('WROTE', OUT)
