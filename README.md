@@ -27,8 +27,19 @@ tiles; each tile is a self-contained app living in its own folder.
 | **`/game-board/`** | **Game Board** — party games for a room full of phones: **Wavelength**, **Imposter**, **Out of Ten.**, **Draft** (1v1 bidding), **21 Questions** and **Stop the Clock**. Each lives in its own subfolder. |
 | *VITALIS* | Linked from the hub, hosted elsewhere: a Mars-crew health monitor built for NASA Space Apps 2026. |
 
-Smaller pages: `/then/` is what the launcher looked like before, and
-`/privacy/` is a privacy policy for a separate app.
+## Not on the board yet
+
+Live at their URLs but not linked from the hub:
+
+| Path | What it is |
+|------|------------|
+| **`/atlantis/restore/`** | **Atlantis: Restore** (prototype) — a drowned shrine to scrub back to life. Hunt fish with a trident for drachmas, buy tools (Broom, Scissors, toothbrush…), and clean the grime off room by room. The rooms are modelled and baked in Blender (`atlantis/_hall/`, `atlantis/blender/`) into `atlantis/baked/`. Heavy on RAM. |
+| **`/atlantis/`** | **Atlantis: Echo** — the earlier echo-location prototype, with a toggle over to Restore. |
+| **`/resume/`** | **Résumé** — an upload-a-PDF résumé site with a surreal matte pool/colonnade hero. Work in progress. |
+
+Smaller pages: `/then/` is what the launcher looked like before,
+`/privacy/` is a privacy policy for a separate app, and `/jeoprady/` just
+redirects to `/jeopardy/` (the old misspelled URL).
 
 ## Architecture
 
@@ -73,7 +84,10 @@ reorder.js  cover-picker.js      local-only tools for trying tile orders and cov
 <project>/                       one folder per app, each self-contained
 draw/  human/                    backends with no frontend of their own
 admin/                           the private ops dashboard (not linked from the hub)
+_lab/                            scratch test pages (not part of the site)
 deploy/                          nginx.conf, systemd units, the deploy script
+NOTES.md                         day-to-day ops cheat sheet (Mac vs server, restarts)
+verdicts.sh                      pulls down Meccha Chameleon rounds you flagged
 .github/workflows/               auto-deploy on push + the daily puzzle mover
 ```
 
