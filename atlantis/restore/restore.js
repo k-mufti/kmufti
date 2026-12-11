@@ -2577,6 +2577,22 @@ $('dive').addEventListener('click', () => {
   if (Q.has('noopening')) { started = true; startAt = time; toast('Hold click and scrub. Start anywhere.', 4200); }
   else opening.start();
 });
+// P = test mode: skip the title and the opening fish, own every tool, lights fully on straight away
+function testMode() {
+  if ($('dive').disabled) return;                       // the room is still loading
+  audio.init(); $('intro').hidden = true; $('goal').hidden = true;
+  if (rv.revealT0 < 0) playReveal();
+  if (opening.fish) { opening.fish.visible = false; opening.shadow.visible = false; }
+  opening.go('out'); opening.active = false; document.body.classList.remove('opening'); $('opring').hidden = true;
+  if (!started) { started = true; startAt = time; }
+  for (const tl of TOOLS) owned.add(tl.id);
+  // the lights, already on (no lamp-by-lamp unlock)
+  unlock.offAt = -1; unlock.n = fx.lamps ? fx.lamps.length : 6; unlock.lit = unlock.n; unlock.t0 = time - 100;
+  done = true; doneAt = time - 100;
+  shop.show(); shop.refresh();
+  toast('Test mode: everything unlocked.', 2200);
+}
+addEventListener('keydown', (e) => { if (e.code === 'KeyP' && !/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName || '')) testMode(); });
 const cmp = $('compare');
 const before = (v) => { U.uBefore.value = v ? 1 : 0; $('done').classList.toggle('peek', !!v); };
 cmp.addEventListener('pointerdown', () => before(1)); cmp.addEventListener('pointerup', () => before(0)); cmp.addEventListener('pointerleave', () => before(0));
