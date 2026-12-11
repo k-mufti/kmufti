@@ -1,29 +1,25 @@
 {
- "version": 1796861988,
+ "version": 1796764241,
  "groups": {
   "ground": {
    "file": "hall_ground.webp",
-   "scale": 0.9751343727111816,
+   "scale": 0.9743898510932922,
    "dirty": {
     "file": "dirty_ground.webp",
-    "scale": 0.9893878102302551
+    "scale": 0.9892142415046692
    }
   },
   "walls": {
    "file": "hall_walls.webp",
-   "scale": 0.5622333884239197,
+   "scale": 0.5169933438301086,
    "dirty": {
     "file": "dirty_walls.webp",
-    "scale": 0.6248941421508789
-   },
-   "under": {
-    "file": "under_walls.webp",
-    "scale": 3.076871871948242
+    "scale": 0.5493735074996948
    }
   },
   "plants": {
    "file": "hall_plants.webp",
-   "scale": 0.9453111886978149,
+   "scale": 0.9449898600578308,
    "dirty": {
     "file": "dirty_plants.webp",
     "scale": 0.4324435591697693
@@ -31,30 +27,26 @@
   },
   "stone": {
    "file": "hall_stone.webp",
-   "scale": 0.8279257416725159,
+   "scale": 0.8764114379882812,
    "dirty": {
     "file": "dirty_stone.webp",
-    "scale": 0.06061562895774841
-   },
-   "under": {
-    "file": "under_stone.webp",
-    "scale": 8.614852905273438
+    "scale": 0.07241873443126678
    }
   },
   "ceil": {
    "file": "hall_ceil.webp",
-   "scale": 0.17471438646316528,
+   "scale": 0.17463098466396332,
    "dirty": {
     "file": "dirty_ceil.webp",
-    "scale": 0.20429427921772003
+    "scale": 0.20426040887832642
    }
   },
   "props": {
    "file": "hall_props.webp",
-   "scale": 2.27701473236084,
+   "scale": 1.9400745630264282,
    "dirty": {
     "file": "dirty_props.webp",
-    "scale": 0.8492911458015442
+    "scale": 0.8516288995742798
    }
   }
  },
