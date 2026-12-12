@@ -1,4 +1,4 @@
-// Bubbly 3D "RÉSUMÉ" for the Duotone layout: the real Exo 2 Black Italic outlines,
+// Bubbly 3D "RESUME" for the Duotone layout: the real Exo 2 Black Italic outlines,
 // extruded with a deep rounded bevel and smoothed, so the letters read like inflated balloons.
 import * as THREE from 'three';
 import { mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -6,7 +6,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import opentype from 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.module.js';
 
 const FONT = 'https://cdn.jsdelivr.net/npm/@fontsource/exo-2@5.0.0/files/exo-2-latin-900-italic.woff';
-const WORD = 'RÉSUMÉ';
+const WORD = 'RESUME';
 const FPS = 12;              // same stepped motion as the pool
 const CENTER_Y = 0.44;       // where the title sits, from the top of the screen
 

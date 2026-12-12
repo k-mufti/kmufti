@@ -1,7 +1,9 @@
 import { initCaustics, duoInks, duoSpeed } from './caustics.js';
+import { initHelper } from './helper.js';
 import { initHalftones, reinkHalftones } from './riso.js';
+import { initDesk, addFiles, loadPdf, versionsOf } from './desk.js';
+import { initMatch } from './match.js';
 
-const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.4.168/build/';
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
 const LAYOUTS = ['poster', 'zine', 'proof', 'duo', 'arch', 'bento', 'horizon'];
@@ -15,12 +17,13 @@ function setLayout(l) {
   localStorage.setItem('resume.layout', l);
   $$('.switch button').forEach((b) => b.setAttribute('aria-selected', b.dataset.layout === l));
   // the 3D title pulls in three.js, so only load it the first time Duotone is opened
-  if (l === 'duo' && !bubbleLoading) bubbleLoading = import('./bubble.js').then((m) => m.initBubble($('.l-duo'))).catch((e) => console.error('3D title failed, keeping flat one', e));
+  if (l === 'duo' && !bubbleLoading && location.hash !== '#match') bubbleLoading = import('./bubble.js').then((m) => m.initBubble($('.l-duo'))).catch((e) => console.error('3D title failed, keeping flat one', e));
 }
 $$('.switch button').forEach((b) => b.addEventListener('click', () => setLayout(b.dataset.layout)));
 setLayout(LAYOUTS.includes(localStorage.getItem('resume.layout')) ? localStorage.getItem('resume.layout') : 'poster');
 
 initCaustics();
+initHelper();   // the tesseract help button, bottom left of the hero
 initHalftones();
 
 // ---------- duotone speed slider, remembered ----------
@@ -75,19 +78,28 @@ setInks(localStorage.getItem('resume.inks') || 'classic');
 // web fonts arrive late; halftones don't depend on them, but re-ink once they're in so nothing is stale
 document.fonts?.ready.then(reinkHalftones);
 
-// ---------- upload ----------
+// ---------- upload: every PDF goes onto the desk ----------
 const input = $('#file');
-input.addEventListener('change', () => { if (input.files[0]) show(input.files[0]); input.value = ''; });
-$('#again').addEventListener('click', () => input.click());
+const isPdf = (x) => x.type === 'application/pdf' || /\.pdf$/i.test(x.name);
+input.addEventListener('change', () => { const fs = [...input.files].filter(isPdf); input.value = ''; if (fs.length) take(fs); });
 
 let depth = 0;
 addEventListener('dragenter', (e) => { e.preventDefault(); if (++depth === 1) document.body.classList.add('dragging'); });
 addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; document.body.classList.remove('dragging'); } });
-addEventListener('dragover', (e) => e.preventDefault());
+// dropping onto a sheet in an open pile makes the file that resume's newest version
+let overCard = null;
+const cardAt = (e) => e.target.closest?.('.card');
+addEventListener('dragover', (e) => {
+  e.preventDefault();
+  const c = cardAt(e);
+  if (c !== overCard) { overCard?.classList.remove('drop-into'); c?.classList.add('drop-into'); overCard = c; }
+});
 addEventListener('drop', (e) => {
   e.preventDefault(); depth = 0; document.body.classList.remove('dragging');
-  const f = [...(e.dataTransfer?.files || [])].find((x) => x.type === 'application/pdf' || /\.pdf$/i.test(x.name));
-  if (f) show(f); else if (e.dataTransfer?.files?.length) nudge('That isn’t a PDF');
+  const into = cardAt(e)?.querySelector('.card-open')?.dataset.group || null;
+  overCard?.classList.remove('drop-into'); overCard = null;
+  const fs = [...(e.dataTransfer?.files || [])].filter(isPdf);
+  if (fs.length) take(fs, into); else if (e.dataTransfer?.files?.length) nudge('That isn’t a PDF');
 });
 
 // each drop zone keeps its own idle wording
@@ -98,19 +110,45 @@ function nudge(msg) {
   setTimeout(() => { say(null); $$('.drop').forEach((d) => d.classList.remove('nope')); }, 1800);
 }
 
-let pdfjs = null;
-async function show(file) {
-  let ok = false;
+let busy = false;
+async function take(files, into = null) {
+  if (busy) return;
+  busy = true;
   $$('.drop').forEach((d) => d.classList.add('busy'));
-  say('reading…');
+  let res = { filed: [], failed: files.map((f) => f.name) };
+  try { res = await addFiles(files, say, into); } catch (e) { console.error(e); }
+  $$('.drop').forEach((d) => d.classList.remove('busy'));
+  say(null);
+  busy = false;
+  if (res.dupes?.length && !res.filed.length && !res.failed.length) nudge(res.dupes.length > 1 ? 'Already have those' : 'Already have that one');
+  else if (res.failed.length) nudge(res.failed.length === files.length ? 'Couldn’t read that PDF' : `Couldn’t read ${res.failed.length} of them`);
+}
+
+// ---------- one resume opened full-size, over everything ----------
+const hall = $('#hall');
+let openId = 0, openedFrom = null;
+async function openResume(r) {
+  const my = ++openId;
+  openedFrom = r.group || r.id;
+  // every version of this resume, newest last; click one to swap to it
+  const vs = versionsOf(r);
+  const strip = $('#versions');
+  strip.hidden = vs.length < 2;
+  strip.innerHTML = vs.length < 2 ? '' : `<span>VERSIONS</span>` + vs.map((v, i) =>
+    `<button data-v="${v.id}" aria-pressed="${v.id === r.id}">v${i + 1}<small>${new Date(v.added).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small></button>`).join('');
+  strip.onclick = (e) => { const b = e.target.closest('button'); const v = b && vs.find((x) => x.id === b.dataset.v); if (v && v.id !== r.id) openResume(v); };
+  const pages = $('#pages');
+  pages.innerHTML = '';
+  $('#fname').textContent = r.name;
+  hall.hidden = false; hall.scrollTop = 0;
+  document.body.classList.add('viewing');
+  hall.classList.remove('in'); void hall.offsetWidth; hall.classList.add('in');
   try {
-    pdfjs ||= await import(PDFJS + 'pdf.min.mjs').then((m) => { m.GlobalWorkerOptions.workerSrc = PDFJS + 'pdf.worker.min.mjs'; return m; });
-    const pdf = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
-    const pages = $('#pages');
-    pages.innerHTML = '';
+    const pdf = await loadPdf(await r.file.arrayBuffer());
     const cssW = Math.min(780, innerWidth * 0.8);
     const dpr = Math.min(devicePixelRatio || 1, 2.5);
     for (let i = 1; i <= pdf.numPages; i++) {
+      if (my !== openId) return;   // closed or another one opened meanwhile
       const page = await pdf.getPage(i);
       const v1 = page.getViewport({ scale: 1 });
       const vp = page.getViewport({ scale: (cssW / v1.width) * dpr });
@@ -123,17 +161,37 @@ async function show(file) {
       pages.appendChild(sheet);
       await page.render({ canvasContext: canvas.getContext('2d'), viewport: vp }).promise;
     }
-    $('#fname').textContent = file.name.replace(/\.pdf$/i, '');
-    const hall = $('#hall');
-    hall.hidden = false;
-    hall.classList.remove('in'); void hall.offsetWidth; hall.classList.add('in');
-    requestAnimationFrame(() => hall.scrollIntoView({ behavior: 'smooth' }));
-    ok = true;
-  } catch (err) {
-    console.error(err);
-  } finally {
-    $$('.drop').forEach((d) => d.classList.remove('busy'));
-    say(null);
-  }
-  if (!ok) nudge('Couldn’t read that PDF');
+  } catch (e) { console.error(e); pages.textContent = 'Couldn’t open this PDF.'; }
 }
+// closing: the pages on screen fly back down onto the sheet you opened, like a pile closing
+let closingView = false;
+async function closeResume() {
+  if (hall.hidden || closingView) return;
+  closingView = true; openId++;
+  const card = document.querySelector(`.card-open[data-group="${CSS.escape(openedFrom || '')}"] img`);
+  const t = card?.getBoundingClientRect();
+  const onScreen = [...hall.querySelectorAll('.sheet')].filter((sh) => { const b = sh.getBoundingClientRect(); return b.bottom > 0 && b.top < innerHeight; });
+  hall.querySelectorAll('.sheet').forEach((sh) => sh.classList.toggle('gone', !onScreen.includes(sh)));
+  onScreen.forEach((sh, i) => {
+    const b = sh.getBoundingClientRect();
+    const fx = t ? t.left + t.width / 2 - (b.left + b.width / 2) : 0;
+    const fy = t ? t.top + t.height / 2 - (b.top + b.height / 2) : innerHeight;
+    sh.style.setProperty('--fx', fx + 'px'); sh.style.setProperty('--fy', fy + 'px');
+    sh.style.setProperty('--fs', t ? t.width / b.width : 0.3);
+    sh.style.setProperty('--j', onScreen.length - 1 - i);
+  });
+  const ms = 250 + Math.max(0, onScreen.length - 1) * 18;
+  hall.classList.add('closing');
+  setTimeout(() => hall.classList.add('bare'), ms * 0.5);   // the backdrop drops away halfway, so you see them land
+  await new Promise((r) => setTimeout(r, ms + 10));
+  hall.hidden = true;
+  hall.classList.remove('closing', 'bare');
+  hall.querySelectorAll('.sheet.gone').forEach((x) => x.classList.remove('gone'));
+  document.body.classList.remove('viewing');
+  closingView = false;
+}
+$('#again').addEventListener('click', closeResume);
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && !hall.hidden) closeResume(); });
+
+initDesk(openResume);
+initMatch(openResume);

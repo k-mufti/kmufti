@@ -86,26 +86,35 @@ function setup(canvas) {
   return { canvas, gl, uR: gl.getUniformLocation(pr, 'R'), uT: gl.getUniformLocation(pr, 'T'), uP: gl.getUniformLocation(pr, 'P'), uD: gl.getUniformLocation(pr, 'D'), uIB: gl.getUniformLocation(pr, 'IB'), uIP: gl.getUniformLocation(pr, 'IP'), uPA: gl.getUniformLocation(pr, 'PA'), uSC: gl.getUniformLocation(pr, 'SC'), uSO: gl.getUniformLocation(pr, 'SO'), duo: canvas.dataset.duo === '1', persp: canvas.dataset.persp === '1', seen: false, offset: Math.random() * 50, fps: +canvas.dataset.fps || 12, last: -1e9, t: 0 };
 }
 
+let io = null, running = false;
 export function initCaustics(root = document) {
-  root.querySelectorAll('canvas.caustic').forEach((c) => { const it = setup(c); if (it) items.push(it); });
-  const io = new IntersectionObserver((es) => es.forEach((e) => { const it = items.find((i) => i.canvas === e.target); if (it) it.seen = e.isIntersecting; }));
-  items.forEach((i) => io.observe(i.canvas));
+  root.querySelectorAll('canvas.caustic').forEach(addCaustic);
+}
+// register one more pool canvas (also for canvases made after load, like the match result's)
+export function addCaustic(c) {
+  if (items.some((i) => i.canvas === c)) return;
+  const it = setup(c); if (!it) return;
+  items.push(it);
+  io = io || new IntersectionObserver((es) => es.forEach((e) => { const it = items.find((i) => i.canvas === e.target); if (it) it.seen = e.isIntersecting; }));
+  io.observe(c);
+  if (!running) { running = true; requestAnimationFrame(frame); }
+}
+function frame(now) {
   const dpr = Math.min(devicePixelRatio || 1, 1.5);
-  function frame(now) {
-    for (const it of items) {
-      if (!it.seen || !it.canvas.offsetParent) continue;          // hidden layout or off screen
-      if (now - it.last < 1000 / it.fps - 2) continue;            // hold each drawing for a few screen frames
-      // own clock, so speed changes don't jump the water
-      it.t += Math.min(now - it.last, 250) / 1000 * (it.duo ? duoSpeed.v : 1);
-      it.last = now;
-      const w = Math.max(1, Math.round(it.canvas.clientWidth * dpr)), h = Math.max(1, Math.round(it.canvas.clientHeight * dpr));
-      if (it.canvas.width !== w || it.canvas.height !== h) { it.canvas.width = w; it.canvas.height = h; }
-      const gl = it.gl;
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(it.uR, w, h); gl.uniform1f(it.uT, it.t + it.offset); gl.uniform1f(it.uP, it.persp ? 1 : 0); gl.uniform1f(it.uD, it.duo ? 1 : 0); gl.uniform3fv(it.uIB, duoInks.blue); gl.uniform3fv(it.uIP, duoInks.pink); gl.uniform3fv(it.uPA, duoInks.paper); gl.uniform1f(it.uSC, duoInks.screen); gl.uniform1f(it.uSO, it.duo ? duoSpeed.soft : 0);
-      gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-    }
-    requestAnimationFrame(frame);
+  for (let k = items.length - 1; k >= 0; k--) {
+    const it = items[k];
+    if (!it.canvas.isConnected) { io.unobserve(it.canvas); items.splice(k, 1); continue; }   // replaced (a new match result)
+    if (!it.seen || !it.canvas.offsetParent) continue;          // hidden layout or off screen
+    if (now - it.last < 1000 / it.fps - 2) continue;            // hold each drawing for a few screen frames
+    // own clock, so speed changes don't jump the water
+    it.t += Math.min(now - it.last, 250) / 1000 * (it.duo ? duoSpeed.v : 1);
+    it.last = now;
+    const w = Math.max(1, Math.round(it.canvas.clientWidth * dpr)), h = Math.max(1, Math.round(it.canvas.clientHeight * dpr));
+    if (it.canvas.width !== w || it.canvas.height !== h) { it.canvas.width = w; it.canvas.height = h; }
+    const gl = it.gl;
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(it.uR, w, h); gl.uniform1f(it.uT, it.t + it.offset); gl.uniform1f(it.uP, it.persp ? 1 : 0); gl.uniform1f(it.uD, it.duo ? 1 : 0); gl.uniform3fv(it.uIB, duoInks.blue); gl.uniform3fv(it.uIP, duoInks.pink); gl.uniform3fv(it.uPA, duoInks.paper); gl.uniform1f(it.uSC, duoInks.screen); gl.uniform1f(it.uSO, it.duo ? duoSpeed.soft : 0);
+    gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
   requestAnimationFrame(frame);
 }
